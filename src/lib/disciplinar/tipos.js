@@ -252,3 +252,10 @@ export const TIPOS_DISCIPLINARES = [
 ];
 
 export const getTipoDisciplinar = (key) => TIPOS_DISCIPLINARES.find((t) => t.key === key);
+
+// Ordem de exibição no menu de documentos disciplinares
+const ORDEM_MENU = ['ocorrencia', 'ata_reuniao', 'advertencia', 'suspensao', 'inquerito', 'justa_causa'];
+
+export const tiposDisciplinaresOrdenados = [...TIPOS_DISCIPLINARES].sort(
+  (a, b) => ORDEM_MENU.indexOf(a.key) - ORDEM_MENU.indexOf(b.key)
+);

@@ -4,7 +4,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ShieldAlert } from 'lucide-react';
-import { TIPOS_DISCIPLINARES } from '@/lib/disciplinar/tipos';
+import { tiposDisciplinaresOrdenados } from '@/lib/disciplinar/tipos';
 import ModalDisciplinar from './ModalDisciplinar';
 
 export default function MenuDisciplinar({ funcionario }) {
@@ -21,7 +21,7 @@ export default function MenuDisciplinar({ funcionario }) {
         <DropdownMenuContent align="end" className="w-80">
           <DropdownMenuLabel>Documentos disciplinares</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {TIPOS_DISCIPLINARES.map((tipo) => (
+          {tiposDisciplinaresOrdenados.map((tipo) => (
             <DropdownMenuItem key={tipo.key} onClick={() => setTipoAberto(tipo.key)} className="flex flex-col items-start gap-0.5 py-2">
               <span className="text-sm font-medium text-slate-800">{tipo.titulo}</span>
               <span className="text-xs text-slate-500">{tipo.descricao}</span>
