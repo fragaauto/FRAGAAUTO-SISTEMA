@@ -151,7 +151,6 @@ export const TIPOS_DISCIPLINARES = [
       { name: 'alineas', label: 'Alínea(s) do art. 482 aplicada(s)', type: 'text', span: 2 },
       { name: 'conduta', label: 'Descrição sucinta da conduta praticada', type: 'textarea', span: 2, required: true },
       { name: 'datas_fatos', label: 'Data(s) do(s) fato(s)', type: 'text' },
-      { name: 'numero_inquerito', label: 'Nº do inquérito administrativo', type: 'text' },
       { name: 'saldo_salario_devida', label: 'Saldo de salário – devida?', type: 'select', options: SIM_NAO },
       { name: 'saldo_salario_valor', label: 'Saldo de salário (R$)', type: 'money' },
       { name: 'ferias_vencidas_devida', label: 'Férias vencidas + 1/3 – devida?', type: 'select', options: SIM_NAO },

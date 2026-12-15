@@ -12,10 +12,12 @@ import {
 import ChecklistDocumentos from './ChecklistDocumentos';
 import DocumentosRecorrentes from './DocumentosRecorrentes';
 import UploadDocumentoModal from './UploadDocumentoModal';
+import ModalGerarDocumento from './ModalGerarDocumento';
 
 export default function FichaDocumentosFuncionario({ funcionario, onClose }) {
   const queryClient = useQueryClient();
   const [upload, setUpload] = useState(null);
+  const [gerando, setGerando] = useState(null);
   const [baixandoTodos, setBaixandoTodos] = useState(false);
 
   const { data: documentos = [], isLoading, isError } = useQuery({
@@ -60,7 +62,12 @@ export default function FichaDocumentosFuncionario({ funcionario, onClose }) {
   return (
     <>
       <Dialog open={!!funcionario} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent
+          className="max-w-3xl"
+          onPointerDownOutside={(e) => { if (e.target?.closest?.('[data-assinatura-digital]')) e.preventDefault(); }}
+          onFocusOutside={(e) => { if (e.target?.closest?.('[data-assinatura-digital]')) e.preventDefault(); }}
+          onInteractOutside={(e) => { if (e.target?.closest?.('[data-assinatura-digital]')) e.preventDefault(); }}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FolderOpen className="w-5 h-5 text-orange-500" />
@@ -99,6 +106,7 @@ export default function FichaDocumentosFuncionario({ funcionario, onClose }) {
                   documentos={documentos}
                   onUpload={(item, doc) => setUpload({ item, docExistente: doc })}
                   onDelete={excluir}
+                  onGerar={(item) => setGerando(item)}
                 />
                 <ChecklistDocumentos
                   titulo="Documentos assinados na admissão"
@@ -107,6 +115,7 @@ export default function FichaDocumentosFuncionario({ funcionario, onClose }) {
                   documentos={documentos}
                   onUpload={(item, doc) => setUpload({ item, docExistente: doc })}
                   onDelete={excluir}
+                  onGerar={(item) => setGerando(item)}
                 />
                 <DocumentosRecorrentes
                   documentos={extras}
@@ -118,6 +127,14 @@ export default function FichaDocumentosFuncionario({ funcionario, onClose }) {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ModalGerarDocumento
+        open={!!gerando}
+        onOpenChange={(open) => !open && setGerando(null)}
+        funcionario={funcionario}
+        item={gerando}
+        onSaved={atualizar}
+      />
 
       <UploadDocumentoModal
         open={!!upload}

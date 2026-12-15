@@ -109,7 +109,7 @@ const RENDERIZADORES = {
       <p class="par">O presente ato rescisório fundamenta-se na(s) seguinte(s) alínea(s) do art. 482 da Consolidação das Leis do Trabalho:</p>
       ${linha('Alínea(s) aplicada(s)', d.alineas)}
       ${linha('Data(s) do(s) fato(s)', d.datas_fatos)}
-      ${linha('Nº do inquérito administrativo', d.numero_inquerito)}
+      ${linha('Nº do documento', d.numero)}
       <p class="par"><b>Descrição sucinta da conduta praticada:</b></p>
       ${caixa(d.conduta, 56)}
     `)}
@@ -142,6 +142,7 @@ const RENDERIZADORES = {
       ${linha('Cargo do representante', d.cargo_representante)}
     `)}
     ${sec(2, 'Identificação do trabalhador investigado', `
+      ${linha('Nº do inquérito administrativo', d.numero)}
       ${linha('Nome completo', funcionario?.nome_completo)}
       <div class="grid2">${linha('CPF', d.cpf)}${linha('RG', d.rg)}</div>
       <div class="grid2">${linha('Cargo / função', cargo(funcionario))}${linha('Setor', d.setor)}</div>

@@ -1,7 +1,8 @@
 import React from 'react';
 import ItemDocumento from './ItemDocumento';
+import { modelosDoItem } from '@/lib/documentosAdmissao/modelos';
 
-export default function ChecklistDocumentos({ titulo, subtitulo, itens, documentos, onUpload, onDelete }) {
+export default function ChecklistDocumentos({ titulo, subtitulo, itens, documentos, onUpload, onDelete, onGerar }) {
   const recebidos = itens.filter((item) => documentos.some((d) => d.tipo_documento === item.key)).length;
 
   return (
@@ -24,6 +25,7 @@ export default function ChecklistDocumentos({ titulo, subtitulo, itens, document
             doc={documentos.find((d) => d.tipo_documento === item.key)}
             onUpload={(doc) => onUpload(item, doc)}
             onDelete={onDelete}
+            onGerar={onGerar && modelosDoItem(item.key).length > 0 ? (doc) => onGerar(item, doc) : undefined}
           />
         ))}
       </div>

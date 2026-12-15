@@ -106,8 +106,8 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
     setSalvando(true);
     try {
       const dataDocumento = dados.data || dados.data_reuniao || dados.data_fato || new Date().toISOString().slice(0, 10);
-      const ultimo = await base44.entities.RegistroDisciplinar.list({ sort: '-numero', limit: 1 });
-      const proximoNumero = ((ultimo?.items?.[0]?.numero) || 0) + 1;
+      const existentes = await base44.entities.RegistroDisciplinar.list({ limit: 500 });
+      const proximoNumero = (existentes?.items || []).reduce((maior, r) => Math.max(maior, Number(r.numero) || 0), 0) + 1;
       const registro = await base44.entities.RegistroDisciplinar.create({
         funcionario_id: funcionario.id,
         funcionario_nome: funcionario.nome_completo,

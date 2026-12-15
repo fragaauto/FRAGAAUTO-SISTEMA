@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Upload, Download, Trash2, FileCheck2, Loader2 } from 'lucide-react';
+import { Upload, Download, Trash2, FileCheck2, Loader2, PenLine } from 'lucide-react';
 import { baixarDocumento, formatarData } from '@/lib/documentosFuncionario';
 import { toast } from 'sonner';
 
-export default function ItemDocumento({ titulo, descricao, doc, onUpload, onDelete }) {
+export default function ItemDocumento({ titulo, descricao, doc, onUpload, onDelete, onGerar }) {
   const [baixando, setBaixando] = useState(false);
 
   const baixar = async () => {
@@ -38,6 +38,11 @@ export default function ItemDocumento({ titulo, descricao, doc, onUpload, onDele
         {doc ? 'Recebido' : 'Pendente'}
       </Badge>
       <div className="flex gap-1 flex-shrink-0">
+        {onGerar && (
+          <Button variant="ghost" size="icon" className="text-orange-600" onClick={() => onGerar(doc)} title="Gerar documento">
+            <PenLine className="w-4 h-4" />
+          </Button>
+        )}
         <Button variant="ghost" size="icon" onClick={() => onUpload(doc)} title={doc ? 'Substituir arquivo' : 'Enviar arquivo'}>
           <Upload className="w-4 h-4" />
         </Button>
