@@ -166,8 +166,19 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-3xl">
+      <Dialog open={open} onOpenChange={onOpenChange} modal={!assinando}>
+        <DialogContent
+          className="max-w-3xl"
+          onPointerDownOutside={(e) => {
+            if (e.target?.closest?.('[data-assinatura-digital]')) e.preventDefault();
+          }}
+          onFocusOutside={(e) => {
+            if (e.target?.closest?.('[data-assinatura-digital]')) e.preventDefault();
+          }}
+          onInteractOutside={(e) => {
+            if (e.target?.closest?.('[data-assinatura-digital]')) e.preventDefault();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{tipo.titulo}</DialogTitle>
           </DialogHeader>

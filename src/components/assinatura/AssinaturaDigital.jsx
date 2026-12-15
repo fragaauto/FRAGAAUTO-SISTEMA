@@ -68,7 +68,7 @@ export default function AssinaturaDigital({ onSave, onClose, title = "Assinar" }
   };
 
   return createPortal(
-    <Card className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4 pointer-events-auto">
+    <Card data-assinatura-digital="true" className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4 pointer-events-auto">
       <div className="bg-white rounded-xl max-w-2xl w-full">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
