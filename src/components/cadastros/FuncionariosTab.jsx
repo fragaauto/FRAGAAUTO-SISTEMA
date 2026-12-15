@@ -10,12 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, UserCog, Mail, Edit, Trash2, Loader2, Settings, Shield, UserPlus, AlertTriangle } from 'lucide-react';
+import { Plus, Search, UserCog, Mail, Edit, Trash2, Loader2, Settings, Shield, UserPlus, AlertTriangle, FolderOpen } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { TODOS_MODULOS } from '@/components/modulos';
 import { motion } from 'framer-motion';
 import Paginacao from '@/components/ui/Paginacao';
+import FichaDocumentosFuncionario from '@/components/cadastros/documentos/FichaDocumentosFuncionario';
+import DocumentosTab from '@/components/cadastros/documentos/DocumentosTab';
 
 export default function FuncionariosTab() {
   const queryClient = useQueryClient();
@@ -35,6 +37,7 @@ export default function FuncionariosTab() {
   const [paginaAtualFuncionarios, setPaginaAtualFuncionarios] = useState(1);
   const itensPorPagina = 20;
   const [showFuncionarioModal, setShowFuncionarioModal] = useState(false);
+  const [fichaFuncionario, setFichaFuncionario] = useState(null);
   const [editingFuncionario, setEditingFuncionario] = useState(null);
   const [funcionarioForm, setFuncionarioForm] = useState({
     nome_completo: '', cpf: '', telefone: '', email: '', data_nascimento: '', endereco: '',
@@ -217,6 +220,9 @@ export default function FuncionariosTab() {
         <button onClick={() => setActiveSection('funcoes')} className={`px-4 py-2 text-sm font-medium border-b-2 transition-all whitespace-nowrap ${activeSection === 'funcoes' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
           ⚙️ Funções/Cargos
         </button>
+        <button onClick={() => setActiveSection('documentos')} className={`px-4 py-2 text-sm font-medium border-b-2 transition-all whitespace-nowrap ${activeSection === 'documentos' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+          📁 Documentos
+        </button>
       </div>
 
       {activeSection === 'funcionarios' && (
@@ -277,6 +283,7 @@ export default function FuncionariosTab() {
                           </div>
                         </div>
                         <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => setFichaFuncionario(f)} title="Ficha de documentos"><FolderOpen className="w-4 h-4 text-orange-600" /></Button>
                           <Button variant="ghost" size="icon" onClick={() => openFuncionarioModal(f)}><Edit className="w-4 h-4" /></Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
@@ -411,6 +418,10 @@ export default function FuncionariosTab() {
           )}
         </>
       )}
+
+      {activeSection === 'documentos' && <DocumentosTab />}
+
+      <FichaDocumentosFuncionario funcionario={fichaFuncionario} onClose={() => setFichaFuncionario(null)} />
 
       {/* Modal Nova Função */}
       <Dialog open={showFuncaoModal} onOpenChange={setShowFuncaoModal}>

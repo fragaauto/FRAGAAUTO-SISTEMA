@@ -1,0 +1,105 @@
+{
+  "name": "DocumentoFuncionario",
+  "type": "object",
+  "properties": {
+    "funcionario_id": {
+      "type": "string",
+      "description": "ID do funcion\u00e1rio dono do documento"
+    },
+    "funcionario_nome": {
+      "type": "string",
+      "description": "Nome do funcion\u00e1rio (cache para busca)"
+    },
+    "titulo": {
+      "type": "string",
+      "description": "T\u00edtulo do documento (ex: RG, Folha de ponto 11/2026)"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "admissao",
+        "assinatura",
+        "ponto",
+        "disciplinar",
+        "ocorrencia",
+        "atestado",
+        "ferias",
+        "rescisao",
+        "outros"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "red",
+        "yellow",
+        "pink",
+        "blue",
+        "gray",
+        "gray"
+      ],
+      "default": "outros",
+      "description": "Grupo do documento"
+    },
+    "tipo_documento": {
+      "type": "string",
+      "description": "Chave do item padr\u00e3o do checklist de admiss\u00e3o (ex: rg, contrato, aso_admissional). Vazio em documentos recorrentes."
+    },
+    "obrigatorio": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o documento faz parte do checklist obrigat\u00f3rio de admiss\u00e3o"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "URI privada do arquivo enviado"
+    },
+    "nome_arquivo": {
+      "type": "string",
+      "description": "Nome original do arquivo"
+    },
+    "data_documento": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do documento"
+    },
+    "validade": {
+      "type": "string",
+      "format": "date",
+      "description": "Validade do documento (ex: ASO, CNH)"
+    },
+    "conteudo": {
+      "type": "string",
+      "description": "Resumo ou palavras-chave do conte\u00fado para busca"
+    },
+    "observacoes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "funcionario_id",
+    "titulo"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
