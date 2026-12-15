@@ -10,6 +10,14 @@
       "type": "string",
       "description": "CPF do funcion\u00e1rio"
     },
+    "rg": {
+      "type": "string",
+      "description": "N\u00famero do RG"
+    },
+    "rg_orgao_emissor": {
+      "type": "string",
+      "description": "\u00d3rg\u00e3o emissor do RG (ex: SSP/MG)"
+    },
     "telefone": {
       "type": "string",
       "description": "Telefone do funcion\u00e1rio"
@@ -22,9 +30,97 @@
       "type": "string",
       "description": "Data de nascimento"
     },
+    "nome_mae": {
+      "type": "string",
+      "description": "Nome da m\u00e3e"
+    },
+    "estado_civil": {
+      "type": "string",
+      "enum": [
+        "solteiro",
+        "casado",
+        "divorciado",
+        "viuvo",
+        "uniao_estavel"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "gray",
+        "purple"
+      ],
+      "description": "Estado civil"
+    },
+    "escolaridade": {
+      "type": "string",
+      "description": "Escolaridade / grau de instru\u00e7\u00e3o"
+    },
     "endereco": {
       "type": "string",
       "description": "Endere\u00e7o completo"
+    },
+    "pis_pasep": {
+      "type": "string",
+      "description": "N\u00famero do PIS/PASEP (NIS)"
+    },
+    "ctps_numero": {
+      "type": "string",
+      "description": "N\u00famero da CTPS"
+    },
+    "ctps_serie": {
+      "type": "string",
+      "description": "S\u00e9rie da CTPS"
+    },
+    "ctps_uf": {
+      "type": "string",
+      "description": "UF da CTPS"
+    },
+    "titulo_eleitor": {
+      "type": "string",
+      "description": "N\u00famero do t\u00edtulo de eleitor"
+    },
+    "cnh_numero": {
+      "type": "string",
+      "description": "N\u00famero de registro da CNH"
+    },
+    "cnh_categoria": {
+      "type": "string",
+      "description": "Categoria da CNH (ex: AB)"
+    },
+    "reservista": {
+      "type": "string",
+      "description": "N\u00famero do certificado de reservista"
+    },
+    "banco": {
+      "type": "string",
+      "description": "Banco para recebimento de sal\u00e1rio"
+    },
+    "agencia": {
+      "type": "string",
+      "description": "Ag\u00eancia banc\u00e1ria"
+    },
+    "conta": {
+      "type": "string",
+      "description": "N\u00famero da conta com d\u00edgito"
+    },
+    "tipo_conta": {
+      "type": "string",
+      "enum": [
+        "corrente",
+        "poupanca",
+        "salario"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "description": "Tipo de conta banc\u00e1ria"
+    },
+    "pix": {
+      "type": "string",
+      "description": "Chave PIX para pagamento"
     },
     "funcao_id": {
       "type": "string",

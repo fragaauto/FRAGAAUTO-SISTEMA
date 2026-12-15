@@ -17,6 +17,7 @@ import { TODOS_MODULOS } from '@/components/modulos';
 import { motion } from 'framer-motion';
 import Paginacao from '@/components/ui/Paginacao';
 import FichaDocumentosFuncionario from '@/components/cadastros/documentos/FichaDocumentosFuncionario';
+import CamposFuncionario, { EXTRAS_VAZIOS, extrasDoFuncionario } from '@/components/cadastros/funcionarios/CamposFuncionario';
 import DocumentosTab from '@/components/cadastros/documentos/DocumentosTab';
 import MenuDisciplinar from '@/components/cadastros/disciplinar/MenuDisciplinar';
 import PendentesDisciplinares from '@/components/cadastros/disciplinar/PendentesDisciplinares';
@@ -44,7 +45,8 @@ export default function FuncionariosTab() {
   const [editingFuncionario, setEditingFuncionario] = useState(null);
   const [funcionarioForm, setFuncionarioForm] = useState({
     nome_completo: '', cpf: '', telefone: '', email: '', data_nascimento: '', endereco: '',
-    funcao_id: '', data_admissao: '', status: 'ativo', login_usuario: '', senha_hash: '', observacoes: '', usuario_id: ''
+    funcao_id: '', data_admissao: '', status: 'ativo', login_usuario: '', senha_hash: '', observacoes: '', usuario_id: '',
+    ...EXTRAS_VAZIOS
   });
   const [senhaVisivel, setSenhaVisivel] = useState('');
 
@@ -177,7 +179,8 @@ export default function FuncionariosTab() {
         nome_completo: f.nome_completo || '', cpf: f.cpf || '', telefone: f.telefone || '', email: f.email || '',
         data_nascimento: f.data_nascimento || '', endereco: f.endereco || '', funcao_id: f.funcao_id || '',
         data_admissao: f.data_admissao || '', status: f.status || 'ativo', login_usuario: f.login_usuario || '',
-        senha_hash: '', observacoes: f.observacoes || '', usuario_id: f.usuario_id || ''
+        senha_hash: '', observacoes: f.observacoes || '', usuario_id: f.usuario_id || '',
+        ...extrasDoFuncionario(f)
       });
       setSenhaVisivel('');
     } else {
@@ -185,7 +188,8 @@ export default function FuncionariosTab() {
       setFuncionarioForm({
         nome_completo: '', cpf: '', telefone: '', email: '', data_nascimento: '', endereco: '',
         funcao_id: '', data_admissao: new Date().toISOString().split('T')[0], status: 'ativo',
-        login_usuario: '', senha_hash: '', observacoes: '', usuario_id: ''
+        login_usuario: '', senha_hash: '', observacoes: '', usuario_id: '',
+        ...EXTRAS_VAZIOS
       });
       setSenhaVisivel('');
     }
@@ -776,6 +780,7 @@ export default function FuncionariosTab() {
                 </div>
               </div>
             </div>
+            <CamposFuncionario form={funcionarioForm} setForm={setFuncionarioForm} />
             <div className="border-t pt-4">
               <h3 className="font-semibold text-slate-700 mb-2">Vincular Usuário (Login)</h3>
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3 flex gap-2">
