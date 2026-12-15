@@ -18,6 +18,8 @@ import { motion } from 'framer-motion';
 import Paginacao from '@/components/ui/Paginacao';
 import FichaDocumentosFuncionario from '@/components/cadastros/documentos/FichaDocumentosFuncionario';
 import DocumentosTab from '@/components/cadastros/documentos/DocumentosTab';
+import MenuDisciplinar from '@/components/cadastros/disciplinar/MenuDisciplinar';
+import PendentesDisciplinares from '@/components/cadastros/disciplinar/PendentesDisciplinares';
 
 export default function FuncionariosTab() {
   const queryClient = useQueryClient();
@@ -38,6 +40,7 @@ export default function FuncionariosTab() {
   const itensPorPagina = 20;
   const [showFuncionarioModal, setShowFuncionarioModal] = useState(false);
   const [fichaFuncionario, setFichaFuncionario] = useState(null);
+  const [pendentesFuncionario, setPendentesFuncionario] = useState(null);
   const [editingFuncionario, setEditingFuncionario] = useState(null);
   const [funcionarioForm, setFuncionarioForm] = useState({
     nome_completo: '', cpf: '', telefone: '', email: '', data_nascimento: '', endereco: '',
@@ -71,6 +74,12 @@ export default function FuncionariosTab() {
   const { data: funcionarios = [], isLoading: loadingFuncionarios } = useQuery({
     queryKey: ['funcionarios'],
     queryFn: () => base44.entities.Funcionario.list('-created_date'),
+  });
+
+  const { data: registrosDisciplinares = [] } = useQuery({
+    queryKey: ['registros_disciplinares'],
+    queryFn: () => base44.entities.RegistroDisciplinar.list('-created_date'),
+    retry: false,
   });
 
   const createFuncaoMutation = useMutation({
@@ -255,6 +264,7 @@ export default function FuncionariosTab() {
                 const funcao = funcoes.find(fn => fn.id === f.funcao_id);
                 const linkedUser = usuarios.find(u => u.id === f.usuario_id);
                 const statusColors = { ativo: 'bg-green-100 text-green-700', inativo: 'bg-red-100 text-red-700', ferias: 'bg-blue-100 text-blue-700', afastado: 'bg-yellow-100 text-yellow-700' };
+                const pendentes = registrosDisciplinares.filter(r => r.funcionario_id === f.id && r.status === 'pendente_assinatura');
                 return (
                   <Card key={f.id} className="hover:shadow-sm transition-all">
                     <CardContent className="p-4">
@@ -280,9 +290,18 @@ export default function FuncionariosTab() {
                             {linkedUser && (
                               <p className="text-xs mt-1"><Badge className="bg-blue-100 text-blue-700">👤 Login vinculado: {linkedUser.email}</Badge></p>
                             )}
+                            {pendentes.length > 0 && (
+                              <button
+                                onClick={() => setPendentesFuncionario(f)}
+                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-300 rounded-full px-2 py-0.5 hover:bg-amber-200"
+                              >
+                                <AlertTriangle className="w-3 h-3" /> Pendente documento assinado ({pendentes.length})
+                              </button>
+                            )}
                           </div>
                         </div>
                         <div className="flex gap-1">
+                          <MenuDisciplinar funcionario={f} />
                           <Button variant="ghost" size="icon" onClick={() => setFichaFuncionario(f)} title="Ficha de documentos"><FolderOpen className="w-4 h-4 text-orange-600" /></Button>
                           <Button variant="ghost" size="icon" onClick={() => openFuncionarioModal(f)}><Edit className="w-4 h-4" /></Button>
                           <AlertDialog>
@@ -422,6 +441,8 @@ export default function FuncionariosTab() {
       {activeSection === 'documentos' && <DocumentosTab />}
 
       <FichaDocumentosFuncionario funcionario={fichaFuncionario} onClose={() => setFichaFuncionario(null)} />
+
+      <PendentesDisciplinares funcionario={pendentesFuncionario} onClose={() => setPendentesFuncionario(null)} />
 
       {/* Modal Nova Função */}
       <Dialog open={showFuncaoModal} onOpenChange={setShowFuncaoModal}>

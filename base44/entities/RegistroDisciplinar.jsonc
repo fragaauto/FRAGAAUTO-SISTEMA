@@ -1,0 +1,104 @@
+{
+  "name": "RegistroDisciplinar",
+  "type": "object",
+  "properties": {
+    "funcionario_id": {
+      "type": "string",
+      "description": "ID do funcion\u00e1rio"
+    },
+    "funcionario_nome": {
+      "type": "string",
+      "description": "Nome do funcion\u00e1rio (cache)"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "advertencia",
+        "suspensao",
+        "justa_causa",
+        "inquerito",
+        "ata_reuniao",
+        "ocorrencia"
+      ],
+      "enumColors": [
+        "yellow",
+        "red",
+        "red",
+        "purple",
+        "blue",
+        "gray"
+      ],
+      "description": "Tipo de documento disciplinar"
+    },
+    "titulo": {
+      "type": "string",
+      "description": "T\u00edtulo do documento (ex: Termo de Advert\u00eancia Escrita)"
+    },
+    "numero": {
+      "type": "string",
+      "description": "N\u00famero do documento"
+    },
+    "data_documento": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do documento"
+    },
+    "dados": {
+      "type": "object",
+      "description": "Campos preenchidos no formul\u00e1rio do documento"
+    },
+    "assinaturas": {
+      "type": "object",
+      "description": "Assinaturas digitais (gestor, colaborador e testemunhas) com nome e imagem"
+    },
+    "assinado_digitalmente": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o documento possui assinatura digital"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente_assinatura",
+        "anexado"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "pendente_assinatura",
+      "description": "pendente_assinatura = aguardando o PDF assinado ser anexado; anexado = j\u00e1 est\u00e1 na ficha do funcion\u00e1rio"
+    },
+    "documento_funcionario_id": {
+      "type": "string",
+      "description": "ID do documento anexado na ficha do funcion\u00e1rio"
+    }
+  },
+  "required": [
+    "funcionario_id",
+    "tipo",
+    "titulo"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
