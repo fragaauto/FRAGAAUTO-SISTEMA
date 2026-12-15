@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { CHAVE_AVISO_PRECO, carregarPublico } from '@/lib/publicoPopups';
 
 export const brl = (v) =>
   Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -30,10 +31,15 @@ export async function registrarAvisoPreco(itens, { origem = '' } = {}) {
     usuarioNome = '';
   }
 
+  const publico = await carregarPublico(CHAVE_AVISO_PRECO);
+
   return base44.entities.AvisoPreco.create({
     titulo: 'Houve alteração de preço nos produtos',
     origem,
     usuario_nome: usuarioNome,
     itens: lista,
+    popup_publico_tipo: publico.tipo || 'todos',
+    popup_funcoes_ids: publico.funcoes_ids || [],
+    popup_usuarios_ids: publico.usuarios_ids || [],
   });
 }

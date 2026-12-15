@@ -38,6 +38,37 @@
         }
       },
       "default": []
+    },
+    "popup_publico_tipo": {
+      "type": "string",
+      "enum": [
+        "todos",
+        "funcoes",
+        "usuarios"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "todos",
+      "description": "Quem v\u00ea o pop-up: todos, apenas fun\u00e7\u00f5es selecionadas ou apenas pessoas selecionadas"
+    },
+    "popup_funcoes_ids": {
+      "type": "array",
+      "description": "IDs das fun\u00e7\u00f5es que veem o pop-up",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "popup_usuarios_ids": {
+      "type": "array",
+      "description": "IDs dos usu\u00e1rios que veem o pop-up",
+      "items": {
+        "type": "string"
+      },
+      "default": []
     }
   },
   "required": [

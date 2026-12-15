@@ -13,6 +13,7 @@ import SeletorProdutosPromocao from './SeletorProdutosPromocao';
 import UploadsPromocao from './UploadsPromocao';
 import FiltrosClientes from './FiltrosClientes';
 import ConfigValeDesconto from './ConfigValeDesconto';
+import SeletorPublico from '@/components/configuracoes/SeletorPublico';
 import ItensPersonalizadosPromocao from './ItensPersonalizadosPromocao';
 import { fotoProdutoCadastro } from '@/lib/promocao';
 import { calcularPrecoLista } from '@/lib/listaPrecos';
@@ -69,6 +70,11 @@ export default function FormularioPromocao({
   const [dataFim, setDataFim] = useState(promocao?.data_fim || '');
   const [ativa, setAtiva] = useState(promocao?.ativa !== false);
   const [popupAtivo, setPopupAtivo] = useState(promocao?.popup_ativo !== false);
+  const [publico, setPublico] = useState({
+    tipo: promocao?.popup_publico_tipo || 'todos',
+    funcoes_ids: promocao?.popup_funcoes_ids || [],
+    usuarios_ids: promocao?.popup_usuarios_ids || [],
+  });
   const [salvando, setSalvando] = useState(false);
   const primeiraRenderizacao = useRef(true);
 
@@ -179,6 +185,9 @@ export default function FormularioPromocao({
       data_fim: dataFim || null,
       ativa,
       popup_ativo: popupAtivo,
+      popup_publico_tipo: publico.tipo || 'todos',
+      popup_funcoes_ids: publico.tipo === 'funcoes' ? publico.funcoes_ids || [] : [],
+      popup_usuarios_ids: publico.tipo === 'usuarios' ? publico.usuarios_ids || [] : [],
     };
 
     setSalvando(true);
@@ -322,6 +331,14 @@ export default function FormularioPromocao({
               Mostrar pop-up de ofertas para os usuários do sistema
             </label>
           </div>
+
+          {popupAtivo && (
+            <SeletorPublico
+              valor={publico}
+              onChange={setPublico}
+              titulo="Quem vê o pop-up desta promoção"
+            />
+          )}
         </div>
 
         <DialogFooter>

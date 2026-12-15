@@ -164,6 +164,37 @@
       "default": true,
       "description": "Exibe os produtos em oferta em um pop-up para todos os usu\u00e1rios do sistema"
     },
+    "popup_publico_tipo": {
+      "type": "string",
+      "enum": [
+        "todos",
+        "funcoes",
+        "usuarios"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "todos",
+      "description": "Quem v\u00ea o pop-up da promo\u00e7\u00e3o: todos, apenas fun\u00e7\u00f5es selecionadas ou apenas pessoas selecionadas"
+    },
+    "popup_funcoes_ids": {
+      "type": "array",
+      "description": "IDs das fun\u00e7\u00f5es que veem o pop-up da promo\u00e7\u00e3o",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "popup_usuarios_ids": {
+      "type": "array",
+      "description": "IDs dos usu\u00e1rios que veem o pop-up da promo\u00e7\u00e3o",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
     "vale_ativo": {
       "type": "boolean",
       "default": false,

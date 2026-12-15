@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Megaphone, Loader2, Check, ExternalLink } from 'lucide-react';
 import { useUnidade } from '@/lib/UnidadeContext';
 import { brl, linkPublico, promocaoEncerrada } from '@/lib/promocao';
+import { publicoPermitido } from '@/lib/publicoPopups';
 
 export default function PopupPromocao() {
   const { user } = useUnidade();
@@ -33,9 +34,13 @@ export default function PopupPromocao() {
   const naoLidas = useMemo(() => {
     const vistas = new Set((lidas || []).map((l) => l.promocao_id));
     return (promocoes || []).filter(
-      (p) => p.popup_ativo !== false && !promocaoEncerrada(p) && !vistas.has(p.id)
+      (p) =>
+        p.popup_ativo !== false &&
+        !promocaoEncerrada(p) &&
+        !vistas.has(p.id) &&
+        publicoPermitido(p, user, 'popup')
     );
-  }, [promocoes, lidas]);
+  }, [promocoes, lidas, user]);
 
   useEffect(() => {
     if (!user || naoLidas.length === 0) return;

@@ -1,0 +1,66 @@
+{
+  "name": "PublicoPopups",
+  "type": "object",
+  "properties": {
+    "chave": {
+      "type": "string",
+      "description": "Identificador do pop-up configurado (ex: aviso_preco)"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "todos",
+        "funcoes",
+        "usuarios"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "todos",
+      "description": "todos = qualquer usu\u00e1rio v\u00ea; funcoes = apenas as fun\u00e7\u00f5es selecionadas; usuarios = apenas as pessoas selecionadas"
+    },
+    "funcoes_ids": {
+      "type": "array",
+      "description": "IDs das fun\u00e7\u00f5es que veem o pop-up",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "usuarios_ids": {
+      "type": "array",
+      "description": "IDs dos usu\u00e1rios que veem o pop-up",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "chave"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

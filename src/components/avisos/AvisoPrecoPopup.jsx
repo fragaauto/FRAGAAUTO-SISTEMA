@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Megaphone, Loader2, Check } from 'lucide-react';
 import { useUnidade } from '@/lib/UnidadeContext';
 import ItemAvisoPreco from '@/components/avisos/ItemAvisoPreco';
+import { publicoPermitido } from '@/lib/publicoPopups';
 
 export default function AvisoPrecoPopup() {
   const { user } = useUnidade();
@@ -32,8 +33,10 @@ export default function AvisoPrecoPopup() {
 
   const naoLidos = useMemo(() => {
     const vistos = new Set((lidos || []).map((l) => l.aviso_id));
-    return (avisos || []).filter((a) => !vistos.has(a.id));
-  }, [avisos, lidos]);
+    return (avisos || []).filter(
+      (a) => !vistos.has(a.id) && publicoPermitido(a, user, 'popup')
+    );
+  }, [avisos, lidos, user]);
 
   // Junta os itens de todos os avisos não lidos (o mais recente prevalece por produto)
   const itens = useMemo(() => {

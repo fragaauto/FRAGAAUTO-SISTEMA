@@ -6,10 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Save, Loader2, TrendingUp } from 'lucide-react';
 import LembretesWhatsApp from './LembretesWhatsApp';
+import PublicoAvisosPreco from './PublicoAvisosPreco';
 
 export default function TabMarketing({ formData, onChange, onSave, isSaving }) {
   return (
     <div className="space-y-6">
+      <PublicoAvisosPreco />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

@@ -160,11 +160,16 @@ export default function AbaRegulamentos({ isAdmin }) {
           </DialogHeader>
           {visualizando?.file_url && (
             <iframe
-              src={visualizando.file_url}
+              src={isAdmin ? visualizando.file_url : `${visualizando.file_url}#toolbar=0&navpanes=0&scrollbar=0&statusbar=0`}
               title={visualizando.titulo}
               className="w-full flex-1 rounded-lg border border-slate-200"
               style={{ minHeight: 0 }}
             />
+          )}
+          {!isAdmin && (
+            <p className="text-xs text-slate-500 text-center">
+              Documento somente para leitura. Download e impressão são exclusivos do administrador.
+            </p>
           )}
         </DialogContent>
       </Dialog>
