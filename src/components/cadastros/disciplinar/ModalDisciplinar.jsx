@@ -106,14 +106,16 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
     setSalvando(true);
     try {
       const dataDocumento = dados.data || dados.data_reuniao || dados.data_fato || new Date().toISOString().slice(0, 10);
+      const ultimo = await base44.entities.RegistroDisciplinar.list({ sort: '-numero', limit: 1 });
+      const proximoNumero = ((ultimo?.items?.[0]?.numero) || 0) + 1;
       const registro = await base44.entities.RegistroDisciplinar.create({
         funcionario_id: funcionario.id,
         funcionario_nome: funcionario.nome_completo,
         tipo: tipo.key,
         titulo: tipo.titulo,
-        numero: dados.numero || null,
+        numero: proximoNumero,
         data_documento: dataDocumento,
-        dados,
+        dados: { ...dados, numero: proximoNumero },
         assinaturas,
         assinado_digitalmente: assinadoDigitalmente,
         status: 'pendente_assinatura',
@@ -130,7 +132,7 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
           const documento = await base44.entities.DocumentoFuncionario.create({
             funcionario_id: funcionario.id,
             funcionario_nome: funcionario.nome_completo,
-            titulo: `${tipo.titulo}${dados.numero ? ` nº ${dados.numero}` : ''} — ${formatarData(dataDocumento)}`,
+            titulo: `${tipo.titulo} nº ${proximoNumero} — ${formatarData(dataDocumento)}`,
             categoria: 'disciplinar',
             obrigatorio: false,
             file_uri,

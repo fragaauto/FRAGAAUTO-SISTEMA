@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { X, PenTool } from 'lucide-react';
@@ -66,8 +67,8 @@ export default function AssinaturaDigital({ onSave, onClose, title = "Assinar" }
     onSave(dataUrl);
   };
 
-  return (
-    <Card className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+  return createPortal(
+    <Card className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4 pointer-events-auto">
       <div className="bg-white rounded-xl max-w-2xl w-full">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
@@ -115,6 +116,7 @@ export default function AssinaturaDigital({ onSave, onClose, title = "Assinar" }
           </div>
         </CardContent>
       </div>
-    </Card>
+    </Card>,
+    document.body
   );
 }

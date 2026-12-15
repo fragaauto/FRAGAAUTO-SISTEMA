@@ -96,7 +96,6 @@ export const TIPOS_DISCIPLINARES = [
       { key: 'testemunha1', label: 'TESTEMUNHA (em caso de recusa de assinatura)' },
     ],
     campos: [
-      { name: 'numero', label: 'Nº da advertência', type: 'text' },
       { name: 'data', label: 'Data', type: 'date' },
       { name: 'data_fato', label: 'Data do fato', type: 'date' },
       { name: 'hora_fato', label: 'Hora do fato', type: 'time' },
@@ -119,7 +118,6 @@ export const TIPOS_DISCIPLINARES = [
       { key: 'testemunha1', label: 'TESTEMUNHA (em caso de recusa de assinatura)' },
     ],
     campos: [
-      { name: 'numero', label: 'Nº do termo', type: 'text' },
       { name: 'data', label: 'Data', type: 'date' },
       { name: 'dias', label: 'Nº de dias', type: 'number' },
       { name: 'setor', label: 'Setor', type: 'text' },
@@ -144,7 +142,6 @@ export const TIPOS_DISCIPLINARES = [
       { key: 'testemunha2', label: 'TESTEMUNHA 2' },
     ],
     campos: [
-      { name: 'numero', label: 'Nº do termo', type: 'text' },
       { name: 'data', label: 'Data', type: 'date' },
       { name: 'cpf', label: 'CPF', type: 'text' },
       { name: 'rg', label: 'RG', type: 'text' },
@@ -209,7 +206,6 @@ export const TIPOS_DISCIPLINARES = [
       { key: 'testemunha2', label: 'TESTEMUNHA 2' },
     ],
     campos: [
-      { name: 'numero', label: 'Nº do registro', type: 'text' },
       { name: 'data_reuniao', label: 'Data da reunião', type: 'date' },
       { name: 'hora_reuniao', label: 'Hora da reunião', type: 'time' },
       { name: 'local_fato', label: 'Local onde ocorreu o fato', type: 'text' },
@@ -233,10 +229,10 @@ export const TIPOS_DISCIPLINARES = [
     descricao: 'Registro neutro do fato para histórico',
     assinantes: [
       { key: 'gestor', label: 'GESTOR / LIDERANÇA RESPONSÁVEL' },
+      { key: 'colaborador', label: 'COLABORADOR – Nome legível e assinatura (opcional)' },
       { key: 'testemunha1', label: 'TESTEMUNHA PRESENCIAL (responsável técnico)' },
     ],
     campos: [
-      { name: 'numero', label: 'Nº do registro', type: 'text' },
       { name: 'data_fato', label: 'Data do fato', type: 'date' },
       { name: 'hora_fato', label: 'Hora do fato', type: 'time' },
       { name: 'local_fato', label: 'Local onde ocorreu o fato', type: 'text' },

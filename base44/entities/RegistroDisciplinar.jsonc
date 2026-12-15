@@ -35,8 +35,8 @@
       "description": "T\u00edtulo do documento (ex: Termo de Advert\u00eancia Escrita)"
     },
     "numero": {
-      "type": "string",
-      "description": "N\u00famero do documento"
+      "type": "number",
+      "description": "N\u00famero sequencial do documento, gerado automaticamente pelo sistema"
     },
     "data_documento": {
       "type": "string",
