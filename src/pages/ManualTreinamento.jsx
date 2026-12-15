@@ -453,7 +453,7 @@ ${ETAPAS.map((e) => `
             </TabsTrigger>
             <TabsTrigger value="regulamentos" className="flex items-center gap-2">
               <FileText className="w-4 h-4" />
-              Regulamentos
+              Regulamentos e Documentos Importantes
             </TabsTrigger>
           </TabsList>
 
