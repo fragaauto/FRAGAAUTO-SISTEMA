@@ -1,4 +1,5 @@
 import { EMPRESA, ALINEAS_482, getTipoDisciplinar } from './tipos';
+import { CRITERIOS_DESEMPENHO, NOTAS_DESEMPENHO, OPCOES_PROMOCAO, calcularDesempenho } from './desempenho';
 
 const esc = (valor) => String(valor ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const v = (valor) => (valor === undefined || valor === null || valor === '' ? '&nbsp;' : esc(valor));
@@ -66,7 +67,74 @@ const identificacaoColaborador = (d, funcionario) => `
   ${linha('Admissão', admissao(funcionario))}
 `;
 
+const RESULTADOS_FAIXAS = [
+  ['Insatisfatório', 'Insatisfatório (< 50%)'],
+  ['Regular', 'Regular (50-65%)'],
+  ['Bom', 'Bom (65-80%)'],
+  ['Muito Bom', 'Muito Bom (80-90%)'],
+  ['Excelente', 'Excelente (> 90%)'],
+];
+
 const RENDERIZADORES = {
+  desempenho: (d, funcionario) => {
+    const criterios = d.criterios && typeof d.criterios === 'object' ? d.criterios : {};
+    const { total, maximo, percentual, classificacao } = calcularDesempenho(criterios);
+    const periodo = d.periodo_inicio || d.periodo_fim
+      ? `de ${dataFmt(d.periodo_inicio)} a ${dataFmt(d.periodo_fim)}`
+      : '';
+    return `
+    ${sec('', 'Identificação', `
+      <div class="grid2">${linha('Nº do documento', d.numero)}${linha('Data da avaliação', dataFmt(d.data))}</div>
+      ${identificacaoColaborador(d, funcionario)}
+      <div class="grid2">${linha('Período avaliado', periodo)}${linha('Avaliador', d.avaliador)}</div>
+      ${linha('Cargo do avaliador', d.cargo_avaliador)}
+    `)}
+    ${sec('', 'Critérios de avaliação', `
+      <p class="par"><b>Escala:</b> ${NOTAS_DESEMPENHO.map((n) => `${n.valor} = ${n.label}`).join(' &nbsp;|&nbsp; ')}</p>
+      <table>
+        <tr>
+          <th style="width:40%">Critério de avaliação</th>
+          ${NOTAS_DESEMPENHO.map((n) => `<th style="width:5%;text-align:center">${n.valor}</th>`).join('')}
+          <th>Observação</th>
+        </tr>
+        ${CRITERIOS_DESEMPENHO.map((grupo) => `
+          <tr><td colspan="7" style="background:#e8e8e8;font-weight:bold;text-transform:uppercase;font-size:8.6px;letter-spacing:.3px">${esc(grupo.grupo)}</td></tr>
+          ${grupo.itens.map((item) => {
+            const nota = String(criterios[item.key]?.nota || '');
+            const obs = criterios[item.key]?.obs || '';
+            return `<tr>
+              <td>${esc(item.label)}</td>
+              ${NOTAS_DESEMPENHO.map((n) => `<td style="text-align:center">${marca(nota === n.valor)}</td>`).join('')}
+              <td>${obs ? esc(obs) : ''}</td>
+            </tr>`;
+          }).join('')}
+        `).join('')}
+      </table>
+    `)}
+    ${sec('', 'Pontuação e resultado', `
+      <div class="grid2">
+        ${linha('Total de pontos', total)}
+        ${linha('Máximo possível', maximo)}
+        ${linha('Percentual', `${percentual}%`)}
+      </div>
+      <p class="par"><b>Resultado:</b></p>
+      <div class="checks">
+        ${RESULTADOS_FAIXAS.map(([chave, label]) => `<span>${marca(classificacao === chave)} ${label}</span>`).join('')}
+      </div>
+    `)}
+    ${sec('', 'Feedbacks e plano de desenvolvimento', `
+      <p class="par"><b>Pontos fortes identificados:</b></p>
+      ${caixa(d.pontos_fortes, 40)}
+      <p class="par"><b>Pontos a desenvolver:</b></p>
+      ${caixa(d.pontos_desenvolver, 40)}
+      <p class="par"><b>Metas para o próximo trimestre:</b></p>
+      ${caixa(d.metas_proximo_trimestre, 40)}
+      <p class="par"><b>Elegível para promoção?</b></p>
+      ${checks(OPCOES_PROMOCAO, d.elegivel_promocao ? [d.elegivel_promocao] : [])}
+    `)}
+    <p class="local">${localData(d.data)}</p>
+  `;
+  },
   advertencia: (d, funcionario) => `
     ${sec('', 'Identificação', `
       <div class="grid2">${linha('Nº da advertência', d.numero)}${linha('Data', dataFmt(d.data))}</div>

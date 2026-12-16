@@ -13,6 +13,7 @@
     "tipo": {
       "type": "string",
       "enum": [
+        "desempenho",
         "advertencia",
         "suspensao",
         "justa_causa",
@@ -21,6 +22,7 @@
         "ocorrencia"
       ],
       "enumColors": [
+        "green",
         "yellow",
         "red",
         "red",

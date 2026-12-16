@@ -15,9 +15,14 @@ import { getTipoDisciplinar } from '@/lib/disciplinar/tipos';
 import { abrirJanelaImpressao, imprimirDocumento, gerarPdfArquivo } from '@/lib/disciplinar/impressao';
 import { formatarData } from '@/lib/documentosFuncionario';
 import FotosDisciplinar from './FotosDisciplinar';
+import CriteriosDesempenho from './CriteriosDesempenho';
 
 function Campo({ campo, valor, onChange }) {
   const span = campo.span === 2 ? 'col-span-2' : 'col-span-1';
+
+  if (campo.type === 'criterios') {
+    return <CriteriosDesempenho valor={valor} onChange={onChange} />;
+  }
 
   if (campo.type === 'textarea') {
     return (
@@ -98,6 +103,7 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
     (tipo?.campos || []).forEach((campo) => {
       if (campo.type === 'date' && ['data', 'data_reuniao', 'data_fato'].includes(campo.name)) iniciais[campo.name] = hoje;
       if (campo.type === 'checks') iniciais[campo.name] = [];
+      if (campo.type === 'criterios') iniciais[campo.name] = {};
     });
     setDados(iniciais);
     setAssinaturas({});

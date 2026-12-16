@@ -83,7 +83,33 @@ const RECONHECIMENTO_ATA = [
 
 const SIM_NAO = ['Sim', 'Não'];
 
+const OPCOES_PROMOCAO = ['Sim', 'Não', 'Em avaliação'];
+
 export const TIPOS_DISCIPLINARES = [
+  {
+    key: 'desempenho',
+    titulo: 'Ficha de Avaliação de Desempenho',
+    subtitulo: 'Avaliação Trimestral – Base para Progressão de Carreira',
+    descricao: 'Avaliação por critérios com pontuação e plano de desenvolvimento',
+    nota: 'Escala: 1 = Insatisfatório | 2 = Regular | 3 = Bom | 4 = Muito Bom | 5 = Excelente. A assinatura do colaborador indica ciência e não implica concordância.',
+    assinantes: [
+      { key: 'avaliador', label: 'AVALIADOR – Nome e assinatura' },
+      { key: 'colaborador', label: 'COLABORADOR – Ciente (assinatura não implica concordância)' },
+    ],
+    campos: [
+      { name: 'data', label: 'Data da avaliação', type: 'date' },
+      { name: 'setor', label: 'Setor', type: 'text' },
+      { name: 'periodo_inicio', label: 'Período avaliado – de', type: 'date' },
+      { name: 'periodo_fim', label: 'Período avaliado – até', type: 'date' },
+      { name: 'avaliador', label: 'Avaliador (nome)', type: 'text' },
+      { name: 'cargo_avaliador', label: 'Cargo do avaliador', type: 'text' },
+      { name: 'criterios', label: 'Critérios de avaliação', type: 'criterios' },
+      { name: 'pontos_fortes', label: 'Pontos fortes identificados', type: 'textarea', span: 2 },
+      { name: 'pontos_desenvolver', label: 'Pontos a desenvolver', type: 'textarea', span: 2 },
+      { name: 'metas_proximo_trimestre', label: 'Metas para o próximo trimestre', type: 'textarea', span: 2 },
+      { name: 'elegivel_promocao', label: 'Elegível para promoção?', type: 'select', options: OPCOES_PROMOCAO },
+    ],
+  },
   {
     key: 'advertencia',
     titulo: 'Termo de Advertência Escrita',
@@ -249,7 +275,7 @@ export const TIPOS_DISCIPLINARES = [
 export const getTipoDisciplinar = (key) => TIPOS_DISCIPLINARES.find((t) => t.key === key);
 
 // Ordem de exibição no menu de documentos disciplinares
-const ORDEM_MENU = ['ocorrencia', 'ata_reuniao', 'advertencia', 'suspensao', 'inquerito', 'justa_causa'];
+const ORDEM_MENU = ['desempenho', 'ocorrencia', 'ata_reuniao', 'advertencia', 'suspensao', 'inquerito', 'justa_causa'];
 
 export const tiposDisciplinaresOrdenados = [...TIPOS_DISCIPLINARES].sort(
   (a, b) => ORDEM_MENU.indexOf(a.key) - ORDEM_MENU.indexOf(b.key)
