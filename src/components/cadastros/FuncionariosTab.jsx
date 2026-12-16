@@ -21,6 +21,7 @@ import CamposFuncionario, { EXTRAS_VAZIOS, extrasDoFuncionario } from '@/compone
 import DocumentosTab from '@/components/cadastros/documentos/DocumentosTab';
 import MenuDisciplinar from '@/components/cadastros/disciplinar/MenuDisciplinar';
 import PendentesDisciplinares from '@/components/cadastros/disciplinar/PendentesDisciplinares';
+import ModalDisciplinar from '@/components/cadastros/disciplinar/ModalDisciplinar';
 
 export default function FuncionariosTab() {
   const queryClient = useQueryClient();
@@ -42,6 +43,7 @@ export default function FuncionariosTab() {
   const [showFuncionarioModal, setShowFuncionarioModal] = useState(false);
   const [fichaFuncionario, setFichaFuncionario] = useState(null);
   const [pendentesFuncionario, setPendentesFuncionario] = useState(null);
+  const [disciplinarEdicao, setDisciplinarEdicao] = useState(null);
   const [editingFuncionario, setEditingFuncionario] = useState(null);
   const [funcionarioForm, setFuncionarioForm] = useState({
     nome_completo: '', cpf: '', telefone: '', email: '', data_nascimento: '', endereco: '',
@@ -305,7 +307,11 @@ export default function FuncionariosTab() {
                           </div>
                         </div>
                         <div className="flex gap-1">
-                          <MenuDisciplinar funcionario={f} />
+                          <MenuDisciplinar
+                            funcionario={f}
+                            pendentes={pendentes}
+                            onAbrirPendentes={() => setPendentesFuncionario(f)}
+                          />
                           <Button variant="ghost" size="icon" onClick={() => setFichaFuncionario(f)} title="Ficha de documentos"><FolderOpen className="w-4 h-4 text-orange-600" /></Button>
                           <Button variant="ghost" size="icon" onClick={() => openFuncionarioModal(f)}><Edit className="w-4 h-4" /></Button>
                           <AlertDialog>
@@ -446,7 +452,25 @@ export default function FuncionariosTab() {
 
       <FichaDocumentosFuncionario funcionario={fichaFuncionario} onClose={() => setFichaFuncionario(null)} />
 
-      <PendentesDisciplinares funcionario={pendentesFuncionario} onClose={() => setPendentesFuncionario(null)} />
+      <PendentesDisciplinares
+        funcionario={pendentesFuncionario}
+        onClose={() => setPendentesFuncionario(null)}
+        onEditar={(registro) => {
+          const dono = pendentesFuncionario;
+          setPendentesFuncionario(null);
+          setDisciplinarEdicao({ registro, funcionario: dono });
+        }}
+      />
+
+      {disciplinarEdicao && (
+        <ModalDisciplinar
+          open={!!disciplinarEdicao}
+          onOpenChange={(aberto) => !aberto && setDisciplinarEdicao(null)}
+          funcionario={disciplinarEdicao.funcionario}
+          tipoKey={disciplinarEdicao.registro.tipo}
+          registro={disciplinarEdicao.registro}
+        />
+      )}
 
       {/* Modal Nova Função */}
       <Dialog open={showFuncaoModal} onOpenChange={setShowFuncaoModal}>

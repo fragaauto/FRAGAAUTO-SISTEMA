@@ -74,9 +74,10 @@ function Campo({ campo, valor, onChange }) {
   );
 }
 
-export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipoKey }) {
+export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipoKey, registro }) {
   const queryClient = useQueryClient();
-  const tipo = getTipoDisciplinar(tipoKey);
+  const tipo = getTipoDisciplinar(tipoKey || registro?.tipo);
+  const editando = !!registro?.id;
   const [dados, setDados] = useState({});
   const [assinaturas, setAssinaturas] = useState({});
   const [assinando, setAssinando] = useState(null);
@@ -84,6 +85,11 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
 
   useEffect(() => {
     if (!open) return;
+    if (registro?.id) {
+      setDados({ ...(registro.dados || {}) });
+      setAssinaturas(registro.assinaturas || {});
+      return;
+    }
     const hoje = new Date().toISOString().slice(0, 10);
     const iniciais = {};
     (tipo?.campos || []).forEach((campo) => {
@@ -92,7 +98,7 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
     });
     setDados(iniciais);
     setAssinaturas({});
-  }, [open, tipoKey]);
+  }, [open, tipoKey, registro?.id]);
 
   if (!tipo) return null;
 
@@ -105,51 +111,72 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
     const janela = abrirJanelaImpressao();
     setSalvando(true);
     try {
-      const dataDocumento = dados.data || dados.data_reuniao || dados.data_fato || new Date().toISOString().slice(0, 10);
-      const existentes = await base44.entities.RegistroDisciplinar.list({ limit: 500 });
-      const proximoNumero = (existentes?.items || []).reduce((maior, r) => Math.max(maior, Number(r.numero) || 0), 0) + 1;
-      const registro = await base44.entities.RegistroDisciplinar.create({
-        funcionario_id: funcionario.id,
-        funcionario_nome: funcionario.nome_completo,
-        tipo: tipo.key,
+      const dataDocumento = dados.data || dados.data_reuniao || dados.data_fato || registro?.data_documento || new Date().toISOString().slice(0, 10);
+      let numero = registro?.numero;
+      if (!numero) {
+        const existentes = await base44.entities.RegistroDisciplinar.list({ limit: 500 });
+        numero = (existentes?.items || []).reduce((maior, r) => Math.max(maior, Number(r.numero) || 0), 0) + 1;
+      }
+
+      const dadosRegistro = {
         titulo: tipo.titulo,
-        numero: proximoNumero,
+        numero,
         data_documento: dataDocumento,
-        dados: { ...dados, numero: proximoNumero },
+        dados: { ...dados, numero },
         assinaturas,
         assinado_digitalmente: assinadoDigitalmente,
-        status: 'pendente_assinatura',
-      });
+      };
 
-      if (!imprimirDocumento(registro, funcionario, janela)) {
+      let registroId = registro?.id;
+      if (editando) {
+        await base44.entities.RegistroDisciplinar.update(registro.id, dadosRegistro);
+      } else {
+        const criado = await base44.entities.RegistroDisciplinar.create({
+          funcionario_id: funcionario.id,
+          funcionario_nome: funcionario.nome_completo,
+          tipo: tipo.key,
+          status: 'pendente_assinatura',
+          ...dadosRegistro,
+        });
+        registroId = criado.id;
+      }
+
+      const objeto = { ...(registro || {}), id: registroId, tipo: tipo.key, ...dadosRegistro };
+
+      if (!imprimirDocumento(objeto, funcionario, janela)) {
         toast.error('Permita pop-ups para imprimir o documento');
       }
 
       if (assinadoDigitalmente) {
         try {
-          const file = await gerarPdfArquivo(registro, funcionario);
+          const file = await gerarPdfArquivo(objeto, funcionario);
           const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-          const documento = await base44.entities.DocumentoFuncionario.create({
+          const dadosDocumento = {
             funcionario_id: funcionario.id,
             funcionario_nome: funcionario.nome_completo,
-            titulo: `${tipo.titulo} nº ${proximoNumero} — ${formatarData(dataDocumento)}`,
+            titulo: `${tipo.titulo} nº ${numero} — ${formatarData(dataDocumento)}`,
             categoria: 'disciplinar',
             obrigatorio: false,
             file_uri,
             nome_arquivo: file.name,
             data_documento: dataDocumento,
             conteudo: dados.descricao_fato || dados.conduta || '',
-          });
-          await base44.entities.RegistroDisciplinar.update(registro.id, {
-            status: 'anexado',
-            documento_funcionario_id: documento.id,
-          });
-          toast.success('Documento assinado e anexado à ficha do funcionário');
+          };
+          if (registro?.documento_funcionario_id) {
+            await base44.entities.DocumentoFuncionario.update(registro.documento_funcionario_id, dadosDocumento);
+            await base44.entities.RegistroDisciplinar.update(registroId, { status: 'anexado' });
+          } else {
+            const documento = await base44.entities.DocumentoFuncionario.create(dadosDocumento);
+            await base44.entities.RegistroDisciplinar.update(registroId, { status: 'anexado', documento_funcionario_id: documento.id });
+          }
+          toast.success(editando ? 'Documento atualizado e anexado à ficha do funcionário' : 'Documento assinado e anexado à ficha do funcionário');
         } catch (e) {
           toast.error('Documento salvo, mas o PDF não foi anexado. Anexe pelo aviso no card do funcionário.');
         }
       } else {
-        toast.success('Documento salvo. Pendente documento assinado: imprima, colha as assinaturas e anexe o PDF.');
+        toast.success(editando
+          ? 'Documento atualizado. Continua pendente da via assinada.'
+          : 'Documento salvo. Pendente documento assinado: imprima, colha as assinaturas e anexe o PDF.');
       }
 
       queryClient.invalidateQueries({ queryKey: ['registros_disciplinares'] });
@@ -180,10 +207,15 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
           }}
         >
           <DialogHeader>
-            <DialogTitle>{tipo.titulo}</DialogTitle>
+            <DialogTitle>{editando ? `${tipo.titulo} — nº ${registro.numero || ''}` : tipo.titulo}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+            {editando && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 text-xs text-amber-800">
+                Editando documento ainda não assinado. O número {registro.numero} é mantido e continua pendente até a via assinada ser anexada.
+              </div>
+            )}
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-600">
               <b className="text-slate-800">{funcionario?.nome_completo}</b>
               {funcionario?.funcao_nome ? ` · ${funcionario.funcao_nome}` : ''}
@@ -251,7 +283,7 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button onClick={handleSalvar} disabled={salvando} className="bg-orange-500 hover:bg-orange-600">
               {salvando ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-              Salvar e imprimir
+              {editando ? 'Salvar e reimprimir' : 'Salvar e imprimir'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -238,37 +238,37 @@ const RENDERIZADORES = {
 };
 
 export const CSS_DOCUMENTO = `
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 14mm 12mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10px; color: #111; line-height: 1.34; }
-  .doc { width: 100%; }
-  .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 5px; }
-  .head .emp { font-size: 12px; font-weight: bold; letter-spacing: .4px; }
-  .head .meta { font-size: 8.6px; color: #333; margin-top: 2px; }
-  .title { text-align: center; margin: 8px 0 2px; }
-  .title h2 { font-size: 12.5px; margin: 0; text-transform: uppercase; letter-spacing: .3px; }
-  .title p { margin: 2px 0 0; font-size: 9px; color: #444; font-style: italic; }
-  .note { border: 1px solid #888; background: #f5f5f5; padding: 5px 7px; font-size: 8.6px; margin: 7px 0; text-align: justify; }
-  .sec { margin-top: 8px; }
-  .sec h3 { font-size: 9.6px; text-transform: uppercase; background: #ececec; border: 1px solid #bbb; padding: 2px 6px; margin: 0 0 5px; }
-  .linha { display: flex; gap: 5px; margin-bottom: 3px; align-items: flex-end; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10px; color: #111; line-height: 1.42; }
+  .doc { width: 100%; padding: 0 2px; }
+  .head { text-align: center; padding-bottom: 6px; border-bottom: 2.5px solid #111; }
+  .head .emp { font-size: 13px; font-weight: bold; letter-spacing: .7px; text-transform: uppercase; }
+  .head .meta { font-size: 8.4px; color: #333; margin-top: 3px; letter-spacing: .2px; }
+  .title { text-align: center; margin: 10px 0 4px; padding: 6px 8px; border-top: 1px solid #111; border-bottom: 1px solid #111; }
+  .title h2 { font-size: 12.5px; margin: 0; text-transform: uppercase; letter-spacing: .5px; }
+  .title p { margin: 3px 0 0; font-size: 8.8px; color: #444; font-style: italic; }
+  .note { border: 1px solid #999; border-left: 3px solid #111; background: #f4f4f4; padding: 6px 8px; font-size: 8.5px; margin: 9px 0; text-align: justify; }
+  .sec { margin-top: 9px; }
+  .sec h3 { font-size: 9.6px; text-transform: uppercase; letter-spacing: .35px; background: #ececec; border: 1px solid #bbb; border-left: 3px solid #111; padding: 3px 7px; margin: 0 0 6px; }
+  .linha { display: flex; gap: 5px; margin-bottom: 4px; align-items: flex-end; }
   .linha .lbl { font-weight: bold; white-space: nowrap; font-size: 9.4px; }
   .linha .vl { flex: 1; border-bottom: 1px dotted #555; min-height: 12px; padding: 0 2px; }
-  .grid2 { display: flex; gap: 12px; }
+  .grid2 { display: flex; gap: 14px; }
   .grid2 > .linha { flex: 1; }
-  .par { margin: 3px 0 4px; text-align: justify; }
-  .caixa { border: 1px solid #888; padding: 5px; white-space: pre-wrap; text-align: justify; }
-  .checks { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 9.2px; margin: 3px 0 5px; }
-  .lista { margin: 2px 0 4px 16px; padding: 0; font-size: 9.4px; }
-  table { width: 100%; border-collapse: collapse; font-size: 9.2px; margin: 3px 0; }
-  th, td { border: 1px solid #888; padding: 2px 5px; vertical-align: top; }
-  th { background: #e6e6e6; text-align: left; }
-  .local { margin-top: 10px; font-size: 9.4px; }
-  .sigs { display: flex; gap: 10px; margin-top: 16px; page-break-inside: avoid; }
+  .par { margin: 3px 0 5px; text-align: justify; }
+  .caixa { border: 1px solid #999; padding: 6px 7px; white-space: pre-wrap; text-align: justify; background: #fcfcfc; }
+  .checks { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 9.2px; margin: 4px 0 6px; }
+  .lista { margin: 2px 0 5px 16px; padding: 0; font-size: 9.4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.2px; margin: 4px 0; }
+  th, td { border: 1px solid #999; padding: 3px 6px; vertical-align: top; }
+  th { background: #e8e8e8; text-align: left; text-transform: uppercase; font-size: 8.6px; letter-spacing: .3px; }
+  .local { margin-top: 12px; font-size: 9.4px; }
+  .sigs { display: flex; gap: 12px; margin-top: 22px; page-break-inside: avoid; }
   .sig { flex: 1; text-align: center; }
-  .sig img { max-height: 44px; max-width: 100%; }
-  .sig .space { height: 44px; }
-  .sig .line { border-top: 1px solid #111; padding-top: 2px; font-size: 8.4px; font-weight: bold; }
+  .sig img { max-height: 46px; max-width: 100%; }
+  .sig .space { height: 46px; }
+  .sig .line { border-top: 1px solid #111; padding-top: 3px; font-size: 8.2px; font-weight: bold; text-transform: uppercase; }
   .sig .name { font-size: 8px; color: #333; }
 `;
 

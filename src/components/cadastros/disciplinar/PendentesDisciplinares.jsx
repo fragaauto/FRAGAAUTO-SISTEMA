@@ -5,12 +5,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Printer, Upload, Loader2, AlertTriangle } from 'lucide-react';
+import { Printer, Upload, Loader2, AlertTriangle, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { imprimirDocumento } from '@/lib/disciplinar/impressao';
 import { formatarData } from '@/lib/documentosFuncionario';
 
-export default function PendentesDisciplinares({ funcionario, onClose }) {
+export default function PendentesDisciplinares({ funcionario, onClose, onEditar }) {
   const queryClient = useQueryClient();
   const [arquivos, setArquivos] = useState({});
   const [enviando, setEnviando] = useState(null);
@@ -68,6 +68,7 @@ export default function PendentesDisciplinares({ funcionario, onClose }) {
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-amber-500" />
             Pendente documento assinado — {funcionario?.nome_completo}
+            {pendentes.length > 0 ? ` (${pendentes.length})` : ''}
           </DialogTitle>
         </DialogHeader>
 
@@ -90,6 +91,9 @@ export default function PendentesDisciplinares({ funcionario, onClose }) {
                   <Badge className="bg-amber-100 text-amber-700">Pendente assinatura</Badge>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 mt-3">
+                  <Button size="sm" variant="outline" onClick={() => onEditar?.(registro)}>
+                    <Pencil className="w-4 h-4 mr-1" />Editar
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => reimprimir(registro)}>
                     <Printer className="w-4 h-4 mr-1" />Reimprimir
                   </Button>

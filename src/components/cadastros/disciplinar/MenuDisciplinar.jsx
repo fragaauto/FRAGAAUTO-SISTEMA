@@ -3,11 +3,11 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, AlertTriangle } from 'lucide-react';
 import { tiposDisciplinaresOrdenados } from '@/lib/disciplinar/tipos';
 import ModalDisciplinar from './ModalDisciplinar';
 
-export default function MenuDisciplinar({ funcionario }) {
+export default function MenuDisciplinar({ funcionario, pendentes = [], onAbrirPendentes }) {
   const [tipoAberto, setTipoAberto] = useState(null);
 
   return (
@@ -27,6 +27,15 @@ export default function MenuDisciplinar({ funcionario }) {
               <span className="text-xs text-slate-500">{tipo.descricao}</span>
             </DropdownMenuItem>
           ))}
+          {pendentes.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onAbrirPendentes} className="flex items-center gap-2 py-2 text-amber-800">
+                <AlertTriangle className="w-4 h-4" />
+                <span className="text-sm font-medium">Pendentes de assinatura ({pendentes.length})</span>
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
