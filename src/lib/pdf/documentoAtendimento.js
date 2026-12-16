@@ -246,8 +246,6 @@ export async function gerarDocumentoAtendimento(atendimento, configs, setIsGener
             </div>
           ` : ''}
 
-          ${tabelaPendentes}
-
           <div class="tot">
             <div class="row"><span>Subtotal dos itens aprovados</span><span>R$ ${money(totalAprovado)}</span></div>
             ${desconto > 0 ? `<div class="row" style="color:#86efac"><span>Desconto</span><span>- R$ ${money(desconto)}</span></div>` : ''}
@@ -300,6 +298,8 @@ export async function gerarDocumentoAtendimento(atendimento, configs, setIsGener
             <div class="line">Técnico Responsável<small>${esc(tecnicosLabel)}</small></div>
             <div class="line">Cliente<small>${esc(atendimento.cliente_nome || '')}</small></div>
           </div>
+
+          ${tabelaPendentes}
 
           <p class="foot">${esc(configs?.nome_empresa || 'Fraga Auto Portas')} © ${new Date().getFullYear()} · Documento gerado em ${fmtDataHora(new Date().toISOString())}</p>
         </body>
