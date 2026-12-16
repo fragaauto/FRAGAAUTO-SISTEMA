@@ -17,11 +17,12 @@ const dataFmt = (iso) => {
 const moeda = (valor) => (valor === undefined || valor === null || valor === '' ? '' : Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const localData = (iso) => {
-  const base = iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00`) : new Date();
+  if (!iso) return `${EMPRESA.cidade}, ____ de ____________ de ______.`;
+  const base = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
   return `${EMPRESA.cidade}, ${base.getDate()} de ${MESES[base.getMonth()]} de ${base.getFullYear()}.`;
 };
 const cargo = (funcionario) => funcionario?.funcao_nome || '';
-const admissao = (funcionario) => dataFmt(funcionario?.data_admissao);
+const admissao = () => '';
 
 const cabecalho = (tipo) => `
   <div class="head">

@@ -98,10 +98,8 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
       setFotos(registro.fotos || []);
       return;
     }
-    const hoje = new Date().toISOString().slice(0, 10);
     const iniciais = {};
     (tipo?.campos || []).forEach((campo) => {
-      if (campo.type === 'date' && ['data', 'data_reuniao', 'data_fato'].includes(campo.name)) iniciais[campo.name] = hoje;
       if (campo.type === 'checks') iniciais[campo.name] = [];
       if (campo.type === 'criterios') iniciais[campo.name] = {};
     });
