@@ -5,8 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Save, Loader2, Plus, Trash2, Gift, UserCheck, Car } from 'lucide-react';
+import { Save, Loader2, Plus, Trash2, Gift, UserCheck, Car, FileSignature } from 'lucide-react';
+import { Textarea } from "@/components/ui/textarea";
 import GerenciarStatus from './GerenciarStatus';
+import { TERMOS_ASSINATURA_PADRAO } from '@/lib/termosAssinatura';
 
 export default function TabAtendimento({ formData, onChange, onSave, isSaving }) {
   const addCondicao = () => {
@@ -86,6 +88,37 @@ export default function TabAtendimento({ formData, onChange, onSave, isSaving })
               <Switch checked={!!formData[key]} onCheckedChange={(v) => onChange(key, v)} />
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      {/* Termos do documento assinado pelo cliente */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileSignature className="w-5 h-5 text-green-600" />
+            Termos do Documento Assinado pelo Cliente
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-slate-500">
+            Este texto aparece no link do cliente (Assinar Link - Abrir OS) e no documento assinado gerado.
+            Deixe vazio para usar o texto padrão.
+          </p>
+          <Textarea
+            value={formData.termos_assinatura_os || ''}
+            onChange={e => onChange('termos_assinatura_os', e.target.value)}
+            rows={10}
+            className="text-sm"
+            placeholder={TERMOS_ASSINATURA_PADRAO}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onChange('termos_assinatura_os', TERMOS_ASSINATURA_PADRAO)}
+          >
+            Usar texto padrão
+          </Button>
         </CardContent>
       </Card>
 

@@ -20,6 +20,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import AssinaturaDigital from '../components/assinatura/AssinaturaDigital';
+import { termosAssinatura } from '@/lib/termosAssinatura';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -36,6 +37,7 @@ export default function AssinarAtendimento() {
   const [showAssinatura, setShowAssinatura] = useState(false);
   const [assinaturaData, setAssinaturaData] = useState(null);
   const [concluido, setConcluido] = useState(false);
+  const [aceite, setAceite] = useState(false);
 
   const { data: atendimento, isLoading, isError } = useQuery({
     queryKey: ['atendimento-assinatura', id],
@@ -56,6 +58,7 @@ export default function AssinarAtendimento() {
     staleTime: 10 * 60 * 1000,
   });
   const config = configs[0] || {};
+  const termos = termosAssinatura(config);
 
   const salvarMutation = useMutation({
     mutationFn: (data) => base44.entities.Atendimento.update(id, data),
@@ -413,6 +416,32 @@ export default function AssinarAtendimento() {
           </Card>
         )}
 
+        {/* Termos e Condições */}
+        <Card className="border-slate-300">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="w-5 h-5 text-slate-500" />
+              Termos e Condições
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{termos}</p>
+            {!concluido && !jaAssinado && (
+              <label className="flex items-start gap-3 p-3 rounded-lg border border-slate-300 bg-slate-50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aceite}
+                  onChange={(e) => setAceite(e.target.checked)}
+                  className="mt-1 w-4 h-4 accent-orange-500"
+                />
+                <span className="text-sm font-medium text-slate-800">
+                  Estou ciente e concordo com os termos acima.
+                </span>
+              </label>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Assinatura */}
         {!concluido && !jaAssinado && (
           <Card className="border-orange-300">
@@ -435,11 +464,16 @@ export default function AssinarAtendimento() {
               <Button
                 onClick={() => setShowAssinatura(true)}
                 className="w-full bg-orange-500 hover:bg-orange-600 py-6 text-base"
-                disabled={salvarMutation.isPending}
+                disabled={salvarMutation.isPending || !aceite}
               >
                 <PenTool className="w-5 h-5 mr-2" />
                 {assinaturaData ? 'Assinar Novamente' : 'Assinar Agora'}
               </Button>
+              {!aceite && (
+                <p className="text-xs text-amber-600 text-center">
+                  Marque "Estou ciente e concordo com os termos acima" para liberar a assinatura.
+                </p>
+              )}
               {assinaturaData && (
                 <Button
                   onClick={() => handleSalvarAssinatura(assinaturaData)}

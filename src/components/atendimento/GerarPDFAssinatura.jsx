@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { termosAssinatura } from '@/lib/termosAssinatura';
 
 /**
  * Gera um PDF (via janela de impressão) do documento de atendimento assinado pelo cliente.
@@ -183,6 +184,11 @@ export function gerarPDFAssinatura(atendimento, configs, setIsGenerating, toast)
               </div>
             </div>
           ` : ''}
+
+          <div class="section" style="page-break-inside:avoid">
+            <h3>TERMOS E CONDIÇÕES ACEITOS PELO CLIENTE</h3>
+            <p style="color:#475569;font-size:13px;line-height:1.7;white-space:pre-wrap">${termosAssinatura(configs).replace(/</g, '&lt;')}</p>
+          </div>
 
           <div class="assinatura-box">
             <h3>✍️ ASSINATURA DIGITAL DO CLIENTE</h3>

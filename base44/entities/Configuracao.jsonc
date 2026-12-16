@@ -51,6 +51,10 @@
       "type": "string",
       "description": "Template de mensagem que acompanha o comprovante de servi\u00e7o enviado por WhatsApp"
     },
+    "termos_assinatura_os": {
+      "type": "string",
+      "description": "Cl\u00e1usulas exibidas no link do cliente (Assinar Link - Abrir OS) e no documento assinado"
+    },
     "formas_pagamento": {
       "type": "array",
       "items": {

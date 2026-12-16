@@ -39,6 +39,7 @@ const DEFAULT_FORM = {
   whatsapp_atendimento: '',
   mensagem_link_cliente: '',
   mensagem_remarketing: '',
+  termos_assinatura_os: '',
   formas_pagamento: DEFAULT_FORMAS,
   taxas_pagamento: [],
   parcelas_credito: [],
