@@ -84,6 +84,7 @@ export default function NovoAtendimento() {
     encomenda_origem_id: '',
     encomenda_origem_numero: '',
     itens_encomenda: [],
+    cliente_id: '',
     cliente_nome: '',
     cliente_telefone: '',
     placa: '',
@@ -313,7 +314,7 @@ export default function NovoAtendimento() {
 
   const handleNomeClienteChange = (value) => {
     setBuscaNome(value);
-    setFormData(prev => ({ ...prev, cliente_nome: value }));
+    setFormData(prev => ({ ...prev, cliente_nome: value, cliente_id: '' }));
     setClienteSelecionado(null);
     setShowSugestoes(value.trim().length >= 2);
   };
@@ -323,6 +324,7 @@ export default function NovoAtendimento() {
     setBuscaNome(cliente.nome);
     setFormData(prev => ({
       ...prev,
+      cliente_id: cliente.id || '',
       cliente_nome: cliente.nome,
       cliente_telefone: cliente.telefone,
       cliente_cpf: cliente.cpf_cnpj || '',
@@ -561,6 +563,7 @@ export default function NovoAtendimento() {
       encomenda_origem_id: formData.encomenda_origem_id || '',
       encomenda_origem_numero: formData.encomenda_origem_numero || null,
       itens_encomenda: formData.itens_encomenda || [],
+      cliente_id: formData.cliente_id || '',
       cliente_nome: formData.cliente_nome || '',
       cliente_telefone: formData.cliente_telefone || '',
       cliente_cpf: formData.cliente_cpf || '',
@@ -657,9 +660,11 @@ export default function NovoAtendimento() {
       setClienteSelecionado(result);
       setFormData(prev => ({
         ...prev,
+        cliente_id: result.id || '',
         cliente_nome: result.nome,
         cliente_telefone: result.telefone || '',
-        cliente_cpf: result.cpf_cnpj || ''
+        cliente_cpf: result.cpf_cnpj || '',
+        cliente_endereco: result.endereco || ''
       }));
       setCriandoCliente(false);
       setShowBuscarCliente(false);
@@ -679,7 +684,12 @@ export default function NovoAtendimento() {
       telefone: dadosCliente.telefone || '',
       cpf_cnpj: dadosCliente.cpf_cnpj || '',
       data_nascimento: dadosCliente.data_nascimento || '',
-      endereco: dadosCliente.endereco || ''
+      endereco: dadosCliente.endereco || '',
+      cep: dadosCliente.cep || '',
+      logradouro: dadosCliente.logradouro || '',
+      bairro: dadosCliente.bairro || '',
+      cidade: dadosCliente.cidade || '',
+      uf: dadosCliente.uf || ''
     });
   };
 
@@ -688,6 +698,7 @@ export default function NovoAtendimento() {
     setBuscaNome(cliente.nome);
     setFormData(prev => ({
       ...prev,
+      cliente_id: cliente.id || '',
       cliente_nome: cliente.nome,
       cliente_telefone: cliente.telefone,
       cliente_cpf: cliente.cpf_cnpj || '',

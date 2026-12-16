@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, User, Plus, Phone, CreditCard, Loader2 } from 'lucide-react';
 
-export default function BuscarClienteModal({ clientes, onSelect, onCreate, onClose, isCreating }) {
+export default function BuscarClienteModal({ clientes, onSelect, onCreate, onClose, isCreating, permitirCadastro = true }) {
   const [busca, setBusca] = useState('');
   const [novoCliente, setNovoCliente] = useState({ nome: '', telefone: '', cpf_cnpj: '', email: '' });
 
@@ -31,9 +31,11 @@ export default function BuscarClienteModal({ clientes, onSelect, onCreate, onClo
             <TabsTrigger value="buscar" className="flex-1">
               <Search className="w-4 h-4 mr-2" /> Buscar Existente
             </TabsTrigger>
-            <TabsTrigger value="novo" className="flex-1">
-              <Plus className="w-4 h-4 mr-2" /> Cadastrar Novo
-            </TabsTrigger>
+            {permitirCadastro && (
+              <TabsTrigger value="novo" className="flex-1">
+                <Plus className="w-4 h-4 mr-2" /> Cadastrar Novo
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="buscar" className="space-y-3 pt-4">
@@ -82,7 +84,7 @@ export default function BuscarClienteModal({ clientes, onSelect, onCreate, onClo
             </div>
           </TabsContent>
 
-          <TabsContent value="novo" className="space-y-4 pt-4">
+          {permitirCadastro && <TabsContent value="novo" className="space-y-4 pt-4">
             <div>
               <Label>Nome *</Label>
               <Input
@@ -128,7 +130,7 @@ export default function BuscarClienteModal({ clientes, onSelect, onCreate, onClo
               {isCreating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
               Cadastrar e Selecionar
             </Button>
-          </TabsContent>
+          </TabsContent>}
         </Tabs>
       </DialogContent>
     </Dialog>

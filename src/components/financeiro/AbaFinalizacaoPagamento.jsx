@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import ReciboAtendimento from './ReciboAtendimento';
 import { baixarEstoque, estornarEstoque } from '@/lib/estoqueComposto';
+import { localizarClienteDoAtendimento, registrarMovimentoCredito, cashbackDoCliente } from '@/lib/creditoCliente';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -114,6 +115,8 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
   const valorBase = temDecisoes
     ? todosItensAprovados.reduce((acc, i) => acc + (Number(i.valor_total) || 0), 0)
     : (atendimento.valor_final || atendimento.subtotal || 0);
+  const creditoOS = atendimento.credito_cliente_usado ? Math.max(0, Number(atendimento.credito_cliente_valor) || 0) : 0;
+  const creditoNoTotal = temDecisoes ? Math.min(creditoOS, valorBase) : 0;
   const jaLancado = atendimento.status_pagamento === 'pago' || atendimento.status_pagamento === 'parcial' || atendimento.status_pagamento === 'faturado';
   const isFaturadoPendente = atendimento.status_pagamento === 'faturado';
 
@@ -162,7 +165,7 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
     if (atendimento.formas_pagamento_lancamento?.length > 0) {
       return atendimento.formas_pagamento_lancamento.map(p => ({ data_lancamento: hojeInit, ...p }));
     }
-    const valorInicial = valorBase - (atendimento.desconto_pagamento || 0);
+    const valorInicial = valorBase - (atendimento.desconto_pagamento || 0) - creditoNoTotal;
     return [{ forma: 'pix', valor: Math.max(0, valorInicial), data_lancamento: hojeInit }];
   });
 
@@ -221,9 +224,12 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
   const desconto = descontoTipo === 'percentual'
     ? (valorBase * descontoValor) / 100
     : descontoValor;
-  const totalComDesconto = Math.max(0, valorBase - desconto);
+  const totalComDesconto = Math.max(0, valorBase - desconto - creditoNoTotal);
   const totalPago = pagamentos.reduce((s, p) => s + (parseFloat(p.valor) || 0), 0);
   const diferenca = totalPago - totalComDesconto;
+  const creditoEfetivo = temDecisoes
+    ? Math.min(creditoNoTotal, Math.max(0, valorBase - desconto))
+    : Math.min(creditoOS, Math.max(0, (Number(atendimento.subtotal) || 0) - (Number(atendimento.desconto) || 0) - desconto));
 
   // Calcula valor líquido por pagamento (descontando taxa da maquininha)
   const calcValorLiquido = (pag, idx) => {
@@ -444,11 +450,53 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
 
       // Peças externas já estão descontadas diretamente no valor da entrada — não gera lançamento de saída separado
 
+      // Banco de crédito do cliente: debita o crédito aplicado na OS e credita o cashback do grupo (somente PF)
+      let creditoDebitado = 0;
+      let cashbackGerado = 0;
+      if (!somenteProducao || creditoEfetivo > 0) {
+        const clienteOS = await localizarClienteDoAtendimento(atendimento).catch(() => null);
+        if (clienteOS) {
+          const refOS = atendimento.numero_os ? `#${atendimento.numero_os}` : (atendimento.placa || '');
+          if (creditoEfetivo > 0) {
+            const novoSaldo = await registrarMovimentoCredito({
+              cliente: clienteOS,
+              tipo: 'debito',
+              valor: creditoEfetivo,
+              descricao: `Crédito aplicado na OS ${refOS}`.trim(),
+              origem: 'uso_os',
+              atendimento_id: atendimento.id,
+              usuario: user?.email,
+            });
+            clienteOS.credito = novoSaldo;
+            creditoDebitado = creditoEfetivo;
+          }
+          if (!somenteProducao) {
+            const { percentual } = await cashbackDoCliente(clienteOS);
+            if (percentual > 0 && totalComDesconto > 0) {
+              cashbackGerado = parseFloat(((totalComDesconto * percentual) / 100).toFixed(2));
+              if (cashbackGerado > 0) {
+                await registrarMovimentoCredito({
+                  cliente: clienteOS,
+                  tipo: 'credito',
+                  valor: cashbackGerado,
+                  descricao: `Cashback ${percentual}% — OS ${refOS}`.trim(),
+                  origem: 'cashback',
+                  atendimento_id: atendimento.id,
+                  usuario: user?.email,
+                });
+              }
+            }
+          }
+        }
+      }
+
       // Atualizar atendimento
       await base44.entities.Atendimento.update(atendimento.id, {
         status_pagamento: statusPag,
         formas_pagamento_lancamento: pagamentos,
         desconto_pagamento: desconto,
+        credito_cliente_valor: creditoDebitado,
+        cashback_gerado: cashbackGerado,
         custo_pecas_externas: custoExterno,
         descricao_pecas_externas: descricaoPecasExternas || null,
         valor_final_pago: totalComDesconto,
@@ -467,6 +515,7 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
       queryClient.invalidateQueries(['lancamentos-todos']);
       queryClient.invalidateQueries(['lancamentos_metas_todos']);
       queryClient.invalidateQueries(['lancamentos']);
+      queryClient.invalidateQueries(['clientes']);
       onUpdate?.();
       navigate(createPageUrl('Atendimentos'));
     },
@@ -518,12 +567,50 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
         await estornarEstoque(produto_id, qtd, variacao_id);
       }
 
+      // Reverter crédito aplicado na OS e cashback gerado
+      if (atendimento.credito_cliente_usado || (Number(atendimento.cashback_gerado) || 0) > 0) {
+        const clienteOS = await localizarClienteDoAtendimento(atendimento).catch(() => null);
+        if (clienteOS) {
+          const refOS = atendimento.numero_os ? `#${atendimento.numero_os}` : (atendimento.placa || '');
+          if (atendimento.credito_cliente_usado && (Number(atendimento.credito_cliente_valor) || 0) > 0) {
+            const novoSaldo = await registrarMovimentoCredito({
+              cliente: clienteOS,
+              tipo: 'credito',
+              valor: Number(atendimento.credito_cliente_valor),
+              descricao: `Estorno do crédito aplicado — OS ${refOS}`.trim(),
+              origem: 'estorno',
+              atendimento_id: atendimento.id,
+              usuario: user?.email,
+            });
+            clienteOS.credito = novoSaldo;
+          }
+          if ((Number(atendimento.cashback_gerado) || 0) > 0) {
+            try {
+              await registrarMovimentoCredito({
+                cliente: clienteOS,
+                tipo: 'debito',
+                valor: Number(atendimento.cashback_gerado),
+                descricao: `Estorno do cashback — OS ${refOS}`.trim(),
+                origem: 'estorno',
+                atendimento_id: atendimento.id,
+                usuario: user?.email,
+              });
+            } catch {
+              // saldo já insuficiente para estornar o cashback: segue com a reabertura
+            }
+          }
+        }
+      }
+
       // Reabrir atendimento
       await base44.entities.Atendimento.update(atendimento.id, {
         status_pagamento: null,
         status: 'concluido',
         data_pagamento: null,
         usuario_pagamento: null,
+        credito_cliente_usado: false,
+        credito_cliente_valor: 0,
+        cashback_gerado: 0,
       });
     },
     onSuccess: () => {
@@ -532,6 +619,7 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
       queryClient.invalidateQueries(['lancamentos-todos']);
       queryClient.invalidateQueries(['lancamentos_metas_todos']);
       queryClient.invalidateQueries(['lancamentos']);
+      queryClient.invalidateQueries(['clientes']);
       onUpdate?.();
     },
     onError: (e) => toast.error(e.message || 'Erro ao estornar'),
@@ -926,6 +1014,18 @@ export default function AbaFinalizacaoPagamento({ atendimento, onUpdate }) {
             <div className="flex justify-between text-sm text-green-600">
               <span>Desconto</span>
               <span>- R$ {desconto.toFixed(2)}</span>
+            </div>
+          )}
+          {creditoNoTotal > 0 && (
+            <div className="flex justify-between text-sm text-emerald-600">
+              <span>Crédito do cliente</span>
+              <span>- R$ {creditoNoTotal.toFixed(2)}</span>
+            </div>
+          )}
+          {creditoOS > 0 && creditoNoTotal === 0 && (
+            <div className="flex justify-between text-sm text-emerald-600">
+              <span>Crédito do cliente (já abatido)</span>
+              <span>- R$ {creditoOS.toFixed(2)}</span>
             </div>
           )}
           <div className="flex justify-between font-bold text-base border-t pt-2">

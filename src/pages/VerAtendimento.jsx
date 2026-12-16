@@ -50,6 +50,8 @@ import AssinaturaDigital from '../components/assinatura/AssinaturaDigital';
 import OrdemServicoTecnica from '../components/OrdemServicoTecnica';
 import ImpressaoQueixa from '../components/atendimento/ImpressaoQueixa';
 import ModalEditarClienteVeiculo from '../components/atendimento/ModalEditarClienteVeiculo';
+import CardCreditoCliente from '../components/atendimento/CardCreditoCliente';
+import { creditoAplicavel, valorFinalAtendimento } from '@/lib/creditoCliente';
 import AbaFinalizacaoPagamento from '../components/financeiro/AbaFinalizacaoPagamento';
 import FotosAtendimento from '../components/atendimento/FotosAtendimento';
 import AdicionarItemOrcamento from '../components/orcamento/AdicionarItemOrcamento';
@@ -226,6 +228,17 @@ export default function VerAtendimento() {
     }
   });
 
+  const handleToggleCredito = (usar, valorDisponivel) => {
+    const subtotal = Number(atendimento.subtotal) || 0;
+    const desconto = Number(atendimento.desconto) || 0;
+    const credito = usar ? Math.min(Number(valorDisponivel) || 0, Math.max(0, subtotal - desconto)) : 0;
+    updateMutation.mutate({
+      credito_cliente_usado: !!usar,
+      credito_cliente_valor: credito,
+      valor_final: Math.max(0, subtotal - desconto - credito),
+    });
+  };
+
   const handleSaveAssinatura = (tipo, assinaturaDataUrl) => {
     const data = tipo === 'queixa' 
       ? { assinatura_cliente_queixa: assinaturaDataUrl, data_aprovacao_queixa: new Date().toISOString() }
@@ -289,7 +302,7 @@ export default function VerAtendimento() {
     const itensOrcamentoExistentes = atendimento.itens_orcamento || [];
     const subtotal_checklist = itensOrcamentoExistentes.reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
     const subtotal = subtotal_queixa + subtotal_checklist;
-    const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+    const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
 
     const historicoItem = {
       data: new Date().toISOString(),
@@ -419,7 +432,7 @@ export default function VerAtendimento() {
     const { subtotal_queixa, subtotal_checklist, subtotal, valor_final } = calcularSubtotais(
       atendimento.itens_queixa || [],
       itensAtualizados,
-      atendimento.desconto || 0
+      (Number(atendimento.desconto) || 0) + creditoAplicavel(atendimento)
     );
 
     const historicoItem = {
@@ -481,7 +494,7 @@ export default function VerAtendimento() {
     const subtotal_checklist = novosItens.reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
     const subtotal_queixa = (atendimento.itens_queixa || []).reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
     const subtotal = subtotal_queixa + subtotal_checklist;
-    const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+    const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
 
     const historicoItem = {
       data: new Date().toISOString(),
@@ -955,6 +968,12 @@ export default function VerAtendimento() {
               </CardContent>
             </Card>
 
+            <CardCreditoCliente
+              atendimento={atendimento}
+              pagamentoLancado={pagamentoLancado}
+              onToggle={handleToggleCredito}
+            />
+
             {/* Fotos do Atendimento */}
             <FotosAtendimento
               atendimento={atendimento}
@@ -1277,7 +1296,7 @@ export default function VerAtendimento() {
                                 const subtotal_queixa = novosItens.reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                                 const subtotal_checklist = (atendimento.itens_orcamento || []).reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                                 const subtotal = subtotal_queixa + subtotal_checklist;
-                                const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+                                const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
                                 updateMutation.mutate({ itens_queixa: novosItens, subtotal_queixa, subtotal, valor_final });
                               }}
                             />
@@ -1495,7 +1514,7 @@ export default function VerAtendimento() {
                 const subtotal_queixa = (atendimento.itens_queixa || []).reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                 const subtotal_checklist = itensAtualizados.reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                 const subtotal = subtotal_queixa + subtotal_checklist;
-                const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+                const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
                 updateMutation.mutate({ itens_orcamento: itensAtualizados, subtotal_checklist, subtotal, valor_final });
               }}
               isLoading={updateMutation.isPending}
@@ -1586,7 +1605,7 @@ export default function VerAtendimento() {
                           const subtotal_queixa = novosItens.reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                           const subtotal_checklist = (atendimento.itens_orcamento || []).reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                           const subtotal = subtotal_queixa + subtotal_checklist;
-                          const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+                          const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
                           updateMutation.mutate({ itens_queixa: novosItens, subtotal_queixa, subtotal, valor_final });
                         }}
                       />
@@ -1646,7 +1665,7 @@ export default function VerAtendimento() {
                             const subtotal_queixa = (atendimento.itens_queixa || []).reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                             const subtotal_checklist = novosItens.reduce((a, i) => a + (Number(i.valor_total) || 0), 0);
                             const subtotal = subtotal_queixa + subtotal_checklist;
-                            const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+                            const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
                             updateMutation.mutate({ itens_orcamento: novosItens, subtotal_checklist, subtotal, valor_final });
                           }}
                         />
@@ -1706,6 +1725,12 @@ export default function VerAtendimento() {
                       <div className="flex justify-between text-green-400">
                         <span>Desconto:</span>
                         <span>- R$ {atendimento.desconto?.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {atendimento.credito_cliente_usado && Number(atendimento.credito_cliente_valor) > 0 && (
+                      <div className="flex justify-between text-emerald-400">
+                        <span>Crédito do cliente:</span>
+                        <span>- R$ {Number(atendimento.credito_cliente_valor).toFixed(2)}</span>
                       </div>
                     )}
                     <div className="border-t border-white/20 pt-3 flex justify-between text-xl font-bold">
@@ -1994,6 +2019,12 @@ export default function VerAtendimento() {
                         <span>- R$ {atendimento.desconto?.toFixed(2)}</span>
                       </div>
                     )}
+                    {atendimento.credito_cliente_usado && Number(atendimento.credito_cliente_valor) > 0 && (
+                      <div className="flex justify-between text-emerald-400">
+                        <span>Crédito do cliente:</span>
+                        <span>- R$ {Number(atendimento.credito_cliente_valor).toFixed(2)}</span>
+                      </div>
+                    )}
                     <div className="border-t border-white/20 pt-3 flex justify-between text-xl font-bold">
                       <span>VALOR TOTAL:</span>
                       <span className="text-orange-400">R$ {atendimento.valor_final?.toFixed(2)}</span>
@@ -2067,7 +2098,16 @@ export default function VerAtendimento() {
           isLoading={updateMutation.isPending}
           onClose={() => setShowEditarDados(false)}
           onSave={(dados) => {
-            updateMutation.mutate(dados, {
+            const trocouCliente = (dados.cliente_id || '') !== (atendimento.cliente_id || '');
+            const payload = trocouCliente
+              ? {
+                  ...dados,
+                  credito_cliente_usado: false,
+                  credito_cliente_valor: 0,
+                  valor_final: valorFinalAtendimento({ ...atendimento, credito_cliente_usado: false }, atendimento.subtotal, atendimento.desconto),
+                }
+              : dados;
+            updateMutation.mutate(payload, {
               onSuccess: () => setShowEditarDados(false)
             });
           }}

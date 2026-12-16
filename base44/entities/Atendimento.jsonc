@@ -596,6 +596,15 @@
     "valor_final": {
       "type": "number"
     },
+    "credito_cliente_usado": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se true, o usu\u00e1rio marcou para aplicar o cr\u00e9dito (cashback) do cliente nesta OS"
+    },
+    "credito_cliente_valor": {
+      "type": "number",
+      "description": "Valor do cr\u00e9dito do cliente abatido no valor da OS"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -702,6 +711,10 @@
     },
     "valor_final_pago": {
       "type": "number"
+    },
+    "cashback_gerado": {
+      "type": "number",
+      "description": "Valor de cashback em cr\u00e9ditos gerado para o cliente ao pagar esta OS (usado no estorno)"
     },
     "data_pagamento": {
       "type": "string",

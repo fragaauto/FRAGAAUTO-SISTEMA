@@ -3,7 +3,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, UserPlus } from 'lucide-react';
+import { Loader2, UserPlus, Search } from 'lucide-react';
+import { toast } from 'sonner';
+import { buscarCep, formatarCep, montarEndereco } from '@/lib/cep';
 
 const CAMPOS = [
   { key: 'nome', label: 'Nome', placeholder: 'Nome completo', required_key: 'cliente_nome_obrigatorio' },
@@ -19,8 +21,36 @@ export default function ModalCadastrarCliente({ open, onClose, onSave, loading, 
     telefone: '',
     cpf_cnpj: '',
     data_nascimento: '',
-    endereco: ''
+    endereco: '',
+    cep: '',
+    logradouro: '',
+    bairro: '',
+    cidade: '',
+    uf: ''
   });
+  const [buscandoCep, setBuscandoCep] = useState(false);
+
+  const handleBuscarCep = async () => {
+    if (form.cep.replace(/\D/g, '').length !== 8) return;
+    setBuscandoCep(true);
+    try {
+      const dados = await buscarCep(form.cep);
+      if (!dados) return toast.error('CEP não encontrado');
+      setForm((prev) => ({
+        ...prev,
+        cep: dados.cep,
+        logradouro: dados.logradouro,
+        bairro: dados.bairro,
+        cidade: dados.cidade,
+        uf: dados.uf,
+        endereco: montarEndereco(dados),
+      }));
+    } catch {
+      toast.error('Não foi possível consultar o CEP');
+    } finally {
+      setBuscandoCep(false);
+    }
+  };
 
   React.useEffect(() => {
     if (open) {
@@ -55,6 +85,21 @@ export default function ModalCadastrarCliente({ open, onClose, onSave, loading, 
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
+          <div>
+            <Label>CEP</Label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="00000-000"
+                value={form.cep}
+                onChange={(e) => handleChange('cep', formatarCep(e.target.value))}
+                onBlur={handleBuscarCep}
+                className="h-11"
+              />
+              <Button type="button" variant="outline" className="h-11" onClick={handleBuscarCep} disabled={buscandoCep}>
+                {buscandoCep ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              </Button>
+            </div>
+          </div>
           {CAMPOS.map(campo => {
             const isObrigatorio = configCampos[campo.required_key];
             return (

@@ -5,13 +5,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Car, User, Save, Loader2, Wrench } from 'lucide-react';
+import { Car, User, Save, Loader2, Wrench, Search } from 'lucide-react';
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import BuscarClienteModal from './BuscarClienteModal';
 
 export default function ModalEditarClienteVeiculo({ atendimento, onSave, onClose, isLoading }) {
+  const [showBuscarCliente, setShowBuscarCliente] = useState(false);
   const [dados, setDados] = useState({
+    cliente_id: atendimento.cliente_id || '',
     cliente_nome: atendimento.cliente_nome || '',
     cliente_telefone: atendimento.cliente_telefone || '',
     cliente_cpf: atendimento.cliente_cpf || atendimento.cliente_cpf_cnpj || '',
@@ -36,6 +39,23 @@ export default function ModalEditarClienteVeiculo({ atendimento, onSave, onClose
     queryKey: ['funcionarios_modal'],
     queryFn: () => base44.entities.Funcionario.list(),
     staleTime: 10 * 60 * 1000
+  });
+
+  const { data: clientes = [] } = useQuery({
+    queryKey: ['clientes-busca'],
+    queryFn: async () => {
+      const all = [];
+      let cursor = null;
+      do {
+        const page = await base44.entities.Cliente.filter({}, {
+          sort: '-created_date', limit: 5000, fields: ['nome', 'telefone', 'cpf_cnpj', 'endereco'], cursor,
+        });
+        all.push(...page.items);
+        cursor = page.has_more ? page.next_cursor : null;
+      } while (cursor);
+      return all;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 
   // Mesclar usuários e funcionários ativos
@@ -73,6 +93,12 @@ export default function ModalEditarClienteVeiculo({ atendimento, onSave, onClose
           </TabsList>
 
           <TabsContent value="cliente" className="space-y-4 pt-4">
+            <div className="flex items-center justify-between gap-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs text-blue-800">Trocou de cliente? Busque um cliente já cadastrado.</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => setShowBuscarCliente(true)} className="flex-shrink-0">
+                <Search className="w-3.5 h-3.5 mr-1" /> Buscar cliente
+              </Button>
+            </div>
             <div>
               <Label>Nome do Cliente</Label>
               <Input
@@ -214,6 +240,25 @@ export default function ModalEditarClienteVeiculo({ atendimento, onSave, onClose
           </Button>
         </div>
       </DialogContent>
+
+      {showBuscarCliente && (
+        <BuscarClienteModal
+          clientes={clientes}
+          permitirCadastro={false}
+          onSelect={(cliente) => {
+            setDados((p) => ({
+              ...p,
+              cliente_id: cliente.id,
+              cliente_nome: cliente.nome || '',
+              cliente_telefone: cliente.telefone || '',
+              cliente_cpf: cliente.cpf_cnpj || '',
+              cliente_endereco: cliente.endereco || '',
+            }));
+            setShowBuscarCliente(false);
+          }}
+          onClose={() => setShowBuscarCliente(false)}
+        />
+      )}
     </Dialog>
   );
 }

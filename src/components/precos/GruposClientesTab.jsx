@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, Trash2, Users, Search, X, Check } from 'lucide-react';
+import { Switch } from "@/components/ui/switch";
+import { Plus, Edit, Trash2, Users, Search, X, Check, Wallet } from 'lucide-react';
 import { toast } from "sonner";
 import { useUnidade } from '@/lib/UnidadeContext';
 
@@ -19,7 +20,7 @@ export default function GruposClientesTab() {
   const [editing, setEditing] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
   const [searchClientes, setSearchClientes] = useState('');
-  const [formData, setFormData] = useState({ nome: '', descricao: '', cliente_ids: [] });
+  const [formData, setFormData] = useState({ nome: '', descricao: '', cliente_ids: [], cashback_ativo: false, cashback_percentual: 0 });
 
   const { data: grupos = [], isLoading } = useQuery({
     queryKey: ['grupos-clientes', unidadeAtual?.id],
@@ -51,10 +52,16 @@ export default function GruposClientesTab() {
   const openModal = (grupo = null) => {
     if (grupo) {
       setEditing(grupo);
-      setFormData({ nome: grupo.nome, descricao: grupo.descricao || '', cliente_ids: grupo.cliente_ids || [] });
+      setFormData({
+        nome: grupo.nome,
+        descricao: grupo.descricao || '',
+        cliente_ids: grupo.cliente_ids || [],
+        cashback_ativo: !!grupo.cashback_ativo,
+        cashback_percentual: Number(grupo.cashback_percentual) || 0,
+      });
     } else {
       setEditing(null);
-      setFormData({ nome: '', descricao: '', cliente_ids: [] });
+      setFormData({ nome: '', descricao: '', cliente_ids: [], cashback_ativo: false, cashback_percentual: 0 });
     }
     setSearchClientes('');
     setShowModal(true);
@@ -73,13 +80,21 @@ export default function GruposClientesTab() {
 
   const handleSave = () => {
     if (!formData.nome) return toast.error('Informe o nome do grupo');
-    if (editing) updateMutation.mutate({ id: editing.id, data: formData });
-    else createMutation.mutate(formData);
+    const percentual = Number(formData.cashback_percentual) || 0;
+    if (formData.cashback_ativo && percentual <= 0) return toast.error('Informe o percentual de cashback');
+    const data = { ...formData, cashback_percentual: formData.cashback_ativo ? percentual : 0 };
+    if (formData.cashback_ativo) {
+      const idsPF = new Set(clientes.filter(c => (c.tipo_pessoa || 'fisica') === 'fisica').map(c => c.id));
+      data.cliente_ids = formData.cliente_ids.filter(id => idsPF.has(id));
+    }
+    if (editing) updateMutation.mutate({ id: editing.id, data });
+    else createMutation.mutate(data);
   };
 
-  const clientesFiltrados = clientes.filter(c =>
-    !searchClientes || c.nome?.toLowerCase().includes(searchClientes.toLowerCase()) || c.telefone?.includes(searchClientes)
-  );
+  const clientesFiltrados = clientes.filter(c => {
+    if (formData.cashback_ativo && (c.tipo_pessoa || 'fisica') !== 'fisica') return false;
+    return !searchClientes || c.nome?.toLowerCase().includes(searchClientes.toLowerCase()) || c.telefone?.includes(searchClientes);
+  });
 
   return (
     <>
@@ -112,6 +127,11 @@ export default function GruposClientesTab() {
                         <Users className="w-4 h-4 text-orange-500" />
                         <h3 className="font-semibold text-slate-800">{grupo.nome}</h3>
                         <Badge variant="outline">{membros.length} cliente(s)</Badge>
+                        {grupo.cashback_ativo && Number(grupo.cashback_percentual) > 0 && (
+                          <Badge className="bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
+                            <Wallet className="w-3 h-3 mr-1" />Cashback {grupo.cashback_percentual}%
+                          </Badge>
+                        )}
                       </div>
                       {grupo.descricao && <p className="text-sm text-slate-500 mb-2">{grupo.descricao}</p>}
                       {membros.length > 0 && (
@@ -141,6 +161,33 @@ export default function GruposClientesTab() {
           <div className="space-y-4">
             <div><Label>Nome *</Label><Input value={formData.nome} onChange={e => setFormData(p => ({ ...p, nome: e.target.value }))} placeholder="Ex: Clientes VIP" /></div>
             <div><Label>Descrição</Label><Input value={formData.descricao} onChange={e => setFormData(p => ({ ...p, descricao: e.target.value }))} placeholder="Descrição opcional" /></div>
+            <div className="border border-emerald-200 bg-emerald-50/50 rounded-lg p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-emerald-800 flex items-center gap-1.5"><Wallet className="w-4 h-4" />Cashback em créditos</p>
+                  <p className="text-xs text-slate-500">Somente clientes Pessoa Física recebem cashback ao pagar uma OS</p>
+                </div>
+                <Switch
+                  checked={!!formData.cashback_ativo}
+                  onCheckedChange={(v) => setFormData(p => ({ ...p, cashback_ativo: v }))}
+                />
+              </div>
+              {formData.cashback_ativo && (
+                <div className="flex items-center gap-2 pt-1">
+                  <Label className="text-xs whitespace-nowrap">Percentual de cashback</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={formData.cashback_percentual}
+                    onChange={e => setFormData(p => ({ ...p, cashback_percentual: parseFloat(e.target.value) || 0 }))}
+                    className="h-9 w-28 bg-white"
+                  />
+                  <span className="text-sm text-slate-500">%</span>
+                </div>
+              )}
+            </div>
             <div>
               <Label>Clientes ({formData.cliente_ids.length} selecionado(s))</Label>
               <div className="relative mt-1 mb-2">

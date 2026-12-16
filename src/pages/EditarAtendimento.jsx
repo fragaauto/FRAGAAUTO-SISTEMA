@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import ChecklistSection from '../components/checklist/ChecklistSection';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { valorFinalAtendimento } from '@/lib/creditoCliente';
 
 export default function EditarAtendimento() {
   const navigate = useNavigate();
@@ -368,7 +369,7 @@ export default function EditarAtendimento() {
     const subtotal_queixa = itensQueixa.reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
     const subtotal_checklist = itensConsolidados.reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
     const subtotal = subtotal_queixa + subtotal_checklist;
-    const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+    const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
 
     const historicoItem = {
       data: new Date().toISOString(),

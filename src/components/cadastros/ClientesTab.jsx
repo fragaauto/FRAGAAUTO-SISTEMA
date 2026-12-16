@@ -3,33 +3,27 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Search, User, Building2, Phone, Mail, Edit, Trash2, Loader2, FileText, Upload, Ban, Filter, X } from 'lucide-react';
 import { toast } from "sonner";
 import ImportarClientesModal from '@/components/clientes/ImportarClientesModal';
+import ModalCliente from '@/components/cadastros/ModalCliente';
 import { motion } from 'framer-motion';
 import Paginacao from '@/components/ui/Paginacao';
-import { useUnidade } from '@/lib/UnidadeContext';
 
 export default function ClientesTab() {
   const queryClient = useQueryClient();
-  const { unidadeAtual } = useUnidade();
   const [search, setSearch] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('todos');
   const [filtroBloqueado, setFiltroBloqueado] = useState('todos');
-  const [showModal, setShowModal] = useState(false);
-  const [editingCliente, setEditingCliente] = useState(null);
+  const [modalCliente, setModalCliente] = useState({ open: false, cliente: null });
   const [deleteId, setDeleteId] = useState(null);
   const [showImportar, setShowImportar] = useState(false);
   const [paginaAtual, setPaginaAtual] = useState(1);
   const itensPorPagina = 20;
-
-  const [formData, setFormData] = useState({ nome: '', tipo_pessoa: 'fisica', telefone: '', email: '', cpf_cnpj: '', data_nascimento: '', endereco: '' });
 
   const { data: clientesBrutos = [], isLoading } = useQuery({
     queryKey: ['clientes'],
@@ -40,18 +34,9 @@ export default function ClientesTab() {
   // Clientes são compartilhados entre todas as unidades
   const clientes = clientesBrutos;
 
-  const createMutation = useMutation({
-    mutationFn: async (data) => {
-      // Gera código sequencial automático (busca apenas o maior código existente)
-      const { items } = await base44.entities.Cliente.filter({}, { sort: '-codigo', limit: 1, fields: ['codigo'] });
-      const maxCodigo = (items[0]?.codigo) || 0;
-      return base44.entities.Cliente.create({ ...data, codigo: maxCodigo + 1, unidade_id: unidadeAtual?.id || null });
-    },
-    onSuccess: () => { queryClient.invalidateQueries(['clientes']); toast.success('Cliente cadastrado!'); closeModal(); }
-  });
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Cliente.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries(['clientes']); toast.success('Cliente atualizado!'); closeModal(); }
+    onSuccess: () => { queryClient.invalidateQueries(['clientes']); toast.success('Cliente atualizado!'); }
   });
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Cliente.delete(id),
@@ -68,19 +53,7 @@ export default function ClientesTab() {
   const totalPaginas = Math.ceil(filteredClientes.length / itensPorPagina);
   const clientesPaginados = filteredClientes.slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina);
 
-  const openModal = (cliente = null) => {
-    if (cliente) { setEditingCliente(cliente); setFormData({ nome: cliente.nome, tipo_pessoa: cliente.tipo_pessoa || 'fisica', telefone: cliente.telefone, email: cliente.email || '', cpf_cnpj: cliente.cpf_cnpj || '', data_nascimento: cliente.data_nascimento || '', endereco: cliente.endereco || '' }); }
-    else { setEditingCliente(null); setFormData({ nome: '', tipo_pessoa: 'fisica', telefone: '', email: '', cpf_cnpj: '', data_nascimento: '', endereco: '' }); }
-    setShowModal(true);
-  };
-
-  const closeModal = () => { setShowModal(false); setEditingCliente(null); setFormData({ nome: '', tipo_pessoa: 'fisica', telefone: '', email: '', cpf_cnpj: '', data_nascimento: '', endereco: '' }); };
-
-  const handleSave = () => {
-    if (!formData.nome || !formData.telefone) return toast.error('Preencha nome e telefone');
-    if (editingCliente) updateMutation.mutate({ id: editingCliente.id, data: formData });
-    else createMutation.mutate(formData);
-  };
+  const openModal = (cliente = null) => setModalCliente({ open: true, cliente });
 
   return (
     <>
@@ -143,6 +116,11 @@ export default function ClientesTab() {
                           )}
                           <h3 className="font-semibold text-slate-800">{cliente.nome}</h3>
                           {cliente.bloqueado && <span className="flex items-center gap-1 text-xs text-red-500 bg-red-50 border border-red-200 rounded px-1.5 py-0.5"><Ban className="w-3 h-3" />Bloqueado</span>}
+                          {(Number(cliente.credito) || 0) > 0 && (
+                            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
+                              Crédito: R$ {(Number(cliente.credito) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center gap-3 mt-0.5 text-sm text-slate-500">
                           <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{cliente.telefone}</span>
@@ -173,32 +151,12 @@ export default function ClientesTab() {
         </div>
       )}
 
-      <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{editingCliente ? 'Editar Cliente' : 'Novo Cliente'}</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div>
-              <Label>Tipo de Pessoa *</Label>
-              <div className="flex gap-2 mt-1">
-                <button type="button" onClick={() => setFormData({ ...formData, tipo_pessoa: 'fisica' })} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border-2 text-sm font-medium transition-all ${formData.tipo_pessoa === 'fisica' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-500'}`}><User className="w-4 h-4" />Pessoa Física</button>
-                <button type="button" onClick={() => setFormData({ ...formData, tipo_pessoa: 'juridica' })} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border-2 text-sm font-medium transition-all ${formData.tipo_pessoa === 'juridica' ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-slate-200 text-slate-500'}`}><Building2 className="w-4 h-4" />Pessoa Jurídica</button>
-              </div>
-            </div>
-            <div><Label>Nome *</Label><Input value={formData.nome} onChange={e => setFormData({ ...formData, nome: e.target.value })} placeholder="Nome completo" /></div>
-            <div><Label>Telefone *</Label><Input value={formData.telefone} onChange={e => setFormData({ ...formData, telefone: e.target.value })} placeholder="(11) 99999-9999" /></div>
-            <div><Label>Email</Label><Input type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} placeholder="email@exemplo.com" /></div>
-            <div><Label>{formData.tipo_pessoa === 'juridica' ? 'CNPJ' : 'CPF'}</Label><Input value={formData.cpf_cnpj} onChange={e => setFormData({ ...formData, cpf_cnpj: e.target.value })} /></div>
-            <div><Label>Data de Nascimento</Label><Input type="date" value={formData.data_nascimento} onChange={e => setFormData({ ...formData, data_nascimento: e.target.value })} /></div>
-            <div><Label>Endereço</Label><Input value={formData.endereco} onChange={e => setFormData({ ...formData, endereco: e.target.value })} /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={closeModal}>Cancelar</Button>
-            <Button onClick={handleSave} disabled={createMutation.isPending || updateMutation.isPending} className="bg-orange-500 hover:bg-orange-600">
-              {(createMutation.isPending || updateMutation.isPending) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Salvar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ModalCliente
+        open={modalCliente.open}
+        cliente={modalCliente.cliente}
+        onClose={() => setModalCliente({ open: false, cliente: null })}
+        onSaved={() => queryClient.invalidateQueries(['clientes'])}
+      />
 
       {showImportar && <ImportarClientesModal onClose={() => setShowImportar(false)} onImportado={() => { queryClient.invalidateQueries(['clientes']); setShowImportar(false); }} />}
 

@@ -20,6 +20,16 @@
         "type": "string"
       },
       "description": "IDs dos clientes neste grupo"
+    },
+    "cashback_ativo": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se true, os clientes Pessoa F\u00edsica deste grupo recebem cashback em cr\u00e9ditos ao pagar uma OS"
+    },
+    "cashback_percentual": {
+      "type": "number",
+      "default": 0,
+      "description": "Percentual do valor pago na OS que volta como cr\u00e9dito para o cliente (somente Pessoa F\u00edsica)"
     }
   },
   "required": [

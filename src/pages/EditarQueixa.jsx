@@ -25,6 +25,7 @@ import BadgeEstoqueBaixo from '@/components/atendimento/BadgeEstoqueBaixo';
 import SeletorVariacao from '@/components/produtos/SeletorVariacao';
 import { calcularPrecoLista, listasAplicaveisProduto } from '@/lib/listaPrecos';
 import SeletorListaPreco from '@/components/precos/SeletorListaPreco';
+import { valorFinalAtendimento } from '@/lib/creditoCliente';
 
 export default function EditarQueixa() {
   const navigate = useNavigate();
@@ -233,7 +234,7 @@ export default function EditarQueixa() {
       const itensOrcamentoExistentes = atendimento.itens_orcamento || [];
       const subtotal_checklist = itensOrcamentoExistentes.reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
       const subtotal = subtotal_queixa + subtotal_checklist;
-      const valor_final = subtotal - (Number(atendimento.desconto) || 0);
+      const valor_final = valorFinalAtendimento(atendimento, subtotal, atendimento.desconto);
 
       const historicoItem = {
         data: new Date().toISOString(),
