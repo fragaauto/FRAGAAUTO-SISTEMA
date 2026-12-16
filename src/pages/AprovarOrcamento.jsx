@@ -22,6 +22,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import AssinaturaDigital from '../components/assinatura/AssinaturaDigital';
+import { termosAssinatura } from '@/lib/termosAssinatura';
 import CondicoesEspeciais from '../components/orcamento/CondicoesEspeciais';
 import SeletorPacotes from '../components/aprovacao/SeletorPacotes';
 import { format } from 'date-fns';
@@ -52,6 +53,7 @@ export default function AprovarOrcamento() {
   const [totaisAtualizados, setTotaisAtualizados] = useState({ totalAprovado: 0, totalReprovado: 0 });
   const [tudoPreenchido, setTudoPreenchido] = useState(false);
   const [pacoteSelecionado, setPacoteSelecionado] = useState(null);
+  const [aceiteTermos, setAceiteTermos] = useState(true);
 
   // Atualizar totais automaticamente quando decisões mudarem
   useEffect(() => {
@@ -99,6 +101,7 @@ export default function AprovarOrcamento() {
   const whatsappAtendimento = config.whatsapp_atendimento || '';
   const formasPagamento = config.formas_pagamento?.filter(f => f.ativa) || [];
   const condicoesEspeciais = config.condicoes_especiais || [];
+  const termos = termosAssinatura(config);
 
   const { data: produtos = [] } = useQuery({
     queryKey: ['produtos'],
@@ -988,6 +991,32 @@ export default function AprovarOrcamento() {
           </Card>
         )}
 
+        {/* Termos e Condições */}
+        <Card className="border-slate-300">
+          <CardHeader className="py-3">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <FileText className="w-4 h-4 text-slate-500" />
+              Termos e Condições
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="text-[11px] text-slate-700 whitespace-pre-wrap leading-snug">{termos}</p>
+            </div>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aceiteTermos}
+                onChange={(e) => setAceiteTermos(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-orange-500"
+              />
+              <span className="text-xs font-medium text-slate-800">
+                Estou ciente e concordo com os termos acima.
+              </span>
+            </label>
+          </CardContent>
+        </Card>
+
         {/* Tipo de Assinatura */}
         <Card>
           <CardHeader>
@@ -1050,6 +1079,9 @@ export default function AprovarOrcamento() {
           if (tipoAssinatura === 'manual' && !cpfAssinatura) {
             pendencias.push('Preencher o CPF');
           }
+          if (!aceiteTermos) {
+            pendencias.push('Marcar "Estou ciente e concordo com os termos acima"');
+          }
 
           if (pendencias.length === 0) return null;
 
@@ -1074,7 +1106,7 @@ export default function AprovarOrcamento() {
         <div className={`transition-all duration-500 ${tudoPreenchido ? 'animate-pulse' : ''}`}>
           <Button
             onClick={handleIniciarFinalizacao}
-            disabled={salvarMutation.isPending}
+            disabled={salvarMutation.isPending || !aceiteTermos}
             className={`w-full text-lg py-6 transition-all duration-500 ${
               tudoPreenchido 
                 ? 'bg-green-600 hover:bg-green-700 shadow-lg shadow-green-500/50 scale-105' 

@@ -52,6 +52,26 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
       item => !produtosNaQueixa.has(item.produto_id)
     );
 
+    // Assinatura mais recente do cliente (atendimento assinado > checklist > queixa)
+    const assinaturaRecente = [
+      { titulo: 'Assinatura do Atendimento', data: atendimento.data_assinatura_atendimento, valor: atendimento.assinatura_cliente_atendimento },
+      { titulo: 'Aprovação do Checklist', data: atendimento.data_aprovacao_checklist, valor: atendimento.assinatura_cliente_checklist },
+      { titulo: 'Aprovação da Queixa', data: atendimento.data_aprovacao_queixa, valor: atendimento.assinatura_cliente_queixa }
+    ].find(a => a.valor);
+
+    const assinaturaRecenteHTML = assinaturaRecente ? `
+      <div style="margin-top:30px;page-break-inside:avoid">
+        <h3 style="color:#1e293b;font-size:16px;margin-bottom:10px">Assinatura do Cliente</h3>
+        <p style="font-size:13px;color:#475569;margin-bottom:10px">
+          <strong>${assinaturaRecente.titulo}</strong>${assinaturaRecente.data ? ` · ${format(new Date(assinaturaRecente.data), 'dd/MM/yyyy HH:mm')}` : ''}
+        </p>
+        ${String(assinaturaRecente.valor).startsWith('data:')
+          ? `<img src="${assinaturaRecente.valor}" alt="Assinatura do cliente" style="border:1px solid #e2e8f0;border-radius:8px;max-width:320px;width:100%;height:auto;background:white" />`
+          : `<p style="font-size:14px;color:#1e293b;font-style:italic">${assinaturaRecente.valor}</p>`}
+        <p style="font-size:12px;color:#64748b;margin-top:6px">${atendimento.cliente_nome || ''}</p>
+      </div>
+    ` : '';
+
     const seloPromocao = (item) => item?.aplicar_promocao
       ? `<div style="margin-top:6px;display:inline-block;background:#EBC75C;border:2px solid #15333E;border-radius:3px;padding:2px 6px;font-size:10px;font-weight:800;text-transform:uppercase;color:#0f0e0e">${item.promocao_validade ? `Produto em promoção — válido até ${dataBr(item.promocao_validade)}` : 'Produto em promoção'}</div>`
       : '';
@@ -278,15 +298,7 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
 
           <div style="border-top:2px solid #e2e8f0;padding-top:20px;margin-top:30px">
             <p style="text-align:center;color:#64748b;font-size:12px;margin-bottom:30px">Este é um pré-orçamento e os valores podem sofrer alterações após diagnóstico completo.</p>
-            ${atendimento.assinatura_cliente_queixa || atendimento.assinatura_cliente_checklist ? `
-              <div style="margin-top:30px">
-                <h3 style="color:#1e293b;font-size:16px;margin-bottom:20px">Assinaturas do Cliente</h3>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px">
-                  ${atendimento.assinatura_cliente_queixa ? `<div><p style="font-size:14px;font-weight:600;color:#1e293b;margin-bottom:10px">Aprovação da Queixa</p><img src="${atendimento.assinatura_cliente_queixa}" alt="Assinatura Queixa" style="border:1px solid #e2e8f0;border-radius:8px;max-width:100%;height:auto" /></div>` : ''}
-                  ${atendimento.assinatura_cliente_checklist ? `<div><p style="font-size:14px;font-weight:600;color:#1e293b;margin-bottom:10px">Aprovação do Checklist</p><img src="${atendimento.assinatura_cliente_checklist}" alt="Assinatura Checklist" style="border:1px solid #e2e8f0;border-radius:8px;max-width:100%;height:auto" /></div>` : ''}
-                </div>
-              </div>
-            ` : ''}
+            ${assinaturaRecenteHTML}
             <div class="signatures">
               <div class="signature"><div class="signature-line"><p>Técnico Responsável</p><small>${tecnicosLabel}</small></div></div>
               <div class="signature"><div class="signature-line"><p>Cliente</p><small>${atendimento.cliente_nome || ''}</small></div></div>
