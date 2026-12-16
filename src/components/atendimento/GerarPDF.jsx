@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { dataBr } from '@/lib/promocao';
+import { termosAssinatura } from '@/lib/termosAssinatura';
 import { base44 } from '@/api/base44Client';
 
 export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, produtos = []) {
@@ -51,6 +52,23 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
     const itensChecklistFiltrados = (atendimento.itens_orcamento || []).filter(
       item => !produtosNaQueixa.has(item.produto_id)
     );
+
+    // Apenas os itens aprovados somam no total; os demais vão para o bloco de pendentes
+    const itensQueixaTodos = atendimento.itens_queixa || [];
+    const itensQueixaAprovados = itensQueixaTodos.filter(i => i.status_aprovacao === 'aprovado');
+    const itensChecklistAprovados = itensChecklistFiltrados.filter(i => i.status_aprovacao === 'aprovado');
+    const itensPendentesPDF = [
+      ...itensQueixaTodos.filter(i => i.status_aprovacao !== 'aprovado'),
+      ...itensChecklistFiltrados.filter(i => i.status_aprovacao !== 'aprovado')
+    ];
+    const somaItens = (lista) => lista.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+    const subtotalQueixaAprovado = somaItens(itensQueixaAprovados);
+    const subtotalChecklistAprovado = somaItens(itensChecklistAprovados);
+    const totalAprovadoPDF = subtotalQueixaAprovado + subtotalChecklistAprovado;
+    const totalPendentePDF = somaItens(itensPendentesPDF);
+    const descontoPDF = Number(atendimento.desconto) || 0;
+    const valorFinalAprovadoPDF = Math.max(0, totalAprovadoPDF - descontoPDF);
+    const termosTexto = termosAssinatura(configs).replace(/</g, '&lt;');
 
     // Assinatura mais recente do cliente (atendimento assinado > checklist > queixa)
     const assinaturaRecente = [
@@ -116,6 +134,9 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
             .signature-line { border-top: 1px solid #94a3b8; padding-top: 10px; margin-top: 50px; }
             .signature p { font-size: 14px; font-weight: 600; color: #1e293b; }
             .signature small { font-size: 12px; color: #64748b; }
+            .termos-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 12px; margin-bottom: 16px; background: #f8fafc; page-break-inside: avoid; }
+            .termos-box h3 { font-size: 11px; color: #1e293b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .4px; }
+            .termos { column-count: 2; column-gap: 16px; font-size: 9.5px; line-height: 1.35; color: #475569; text-align: justify; white-space: pre-wrap; }
             .print-button { position: fixed; top: 20px; right: 20px; background: #f97316; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
             @media print { .print-button { display: none; } body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
           </style>
@@ -174,13 +195,13 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
             </div>
           ` : ''}
 
-          ${atendimento.itens_queixa?.length > 0 ? `
+          ${itensQueixaAprovados.length > 0 ? `
             <div style="margin-bottom:20px">
-              <h3 style="color:#1e293b;font-size:16px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #3b82f6">ORÇAMENTO DA QUEIXA INICIAL</h3>
+              <h3 style="color:#1e293b;font-size:16px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #3b82f6">ORÇAMENTO DA QUEIXA INICIAL (ITENS APROVADOS)</h3>
               <table>
                 <thead><tr><th>Item</th><th style="text-align:center;width:80px">Qtd</th><th style="text-align:right;width:120px">Valor Unit.</th><th style="text-align:right;width:120px">Total</th><th style="text-align:center;width:110px">Status</th></tr></thead>
                 <tbody>
-                  ${atendimento.itens_queixa.map(item => {
+                  ${itensQueixaAprovados.map(item => {
                     const aprovacao = item.status_aprovacao;
                     const statusStyle = aprovacao === 'aprovado'
                       ? 'background:#dcfce7;color:#166534;border:1px solid #86efac'
@@ -208,7 +229,7 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
                 </tbody>
               </table>
               <div style="text-align:right;margin-top:10px;padding:10px;background:#dbeafe;border-radius:6px">
-                <strong style="color:#1e40af;font-size:15px">Subtotal da Queixa: R$ ${Number(atendimento.subtotal_queixa || 0).toFixed(2)}</strong>
+                <strong style="color:#1e40af;font-size:15px">Subtotal aprovado da queixa: R$ ${subtotalQueixaAprovado.toFixed(2)}</strong>
               </div>
             </div>
           ` : ''}
@@ -229,13 +250,13 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
             </div>
           ` : ''}
 
-          ${itensChecklistFiltrados.length > 0 ? `
+          ${itensChecklistAprovados.length > 0 ? `
             <div style="margin-bottom:20px">
-              <h3 style="color:#1e293b;font-size:16px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #f97316">ITENS DO CHECKLIST</h3>
+              <h3 style="color:#1e293b;font-size:16px;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #f97316">ITENS DO CHECKLIST (APROVADOS)</h3>
               <table>
                 <thead><tr><th>Item</th><th style="text-align:center;width:80px">Qtd</th><th style="text-align:right;width:120px">Valor Unit.</th><th style="text-align:right;width:120px">Total</th><th style="text-align:center;width:110px">Status</th></tr></thead>
                 <tbody>
-                  ${itensChecklistFiltrados.map(item => {
+                  ${itensChecklistAprovados.map(item => {
                     const aprovacao = item.status_aprovacao;
                     const statusStyle = aprovacao === 'aprovado'
                       ? 'background:#dcfce7;color:#166534;border:1px solid #86efac'
@@ -263,16 +284,42 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
                 </tbody>
               </table>
               <div style="text-align:right;margin-top:10px;padding:10px;background:#fed7aa;border-radius:6px">
-                <strong style="color:#92400e;font-size:15px">Subtotal do Checklist: R$ ${Number(atendimento.subtotal_checklist || 0).toFixed(2)}</strong>
+                <strong style="color:#92400e;font-size:15px">Subtotal aprovado do checklist: R$ ${subtotalChecklistAprovado.toFixed(2)}</strong>
               </div>
             </div>
           ` : ''}
 
           <div class="totals">
-            <div class="total-row"><span>Subtotal:</span><span>R$ ${Number(atendimento.subtotal || 0).toFixed(2)}</span></div>
-            ${atendimento.desconto > 0 ? `<div class="total-row" style="color:#86efac"><span>Desconto:</span><span>- R$ ${Number(atendimento.desconto).toFixed(2)}</span></div>` : ''}
-            <div class="total-final"><span>VALOR TOTAL:</span><span class="value">R$ ${Number(atendimento.valor_final || 0).toFixed(2)}</span></div>
+            <div class="total-row"><span>Subtotal dos itens aprovados:</span><span>R$ ${totalAprovadoPDF.toFixed(2)}</span></div>
+            ${descontoPDF > 0 ? `<div class="total-row" style="color:#86efac"><span>Desconto:</span><span>- R$ ${descontoPDF.toFixed(2)}</span></div>` : ''}
+            <div class="total-final"><span>VALOR TOTAL APROVADO:</span><span class="value">R$ ${valorFinalAprovadoPDF.toFixed(2)}</span></div>
           </div>
+
+          ${itensPendentesPDF.length > 0 ? `
+            <div style="margin-bottom:20px;page-break-inside:avoid">
+              <h3 style="color:#92400e;font-size:15px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #f59e0b">ORÇAMENTO DOS ITENS QUE FICARAM PENDENTES</h3>
+              <table>
+                <thead><tr><th>Item</th><th style="text-align:center;width:70px">Qtd</th><th style="text-align:right;width:110px">Valor Unit.</th><th style="text-align:right;width:110px">Total</th><th style="text-align:center;width:110px">Situação</th></tr></thead>
+                <tbody>
+                  ${itensPendentesPDF.map(item => {
+                    const reprovado = item.status_aprovacao === 'reprovado';
+                    return `
+                    <tr>
+                      <td>${item.nome}</td>
+                      <td style="text-align:center">${item.quantidade}</td>
+                      <td style="text-align:right">R$ ${Number(item.valor_unitario || 0).toFixed(2)}</td>
+                      <td style="text-align:right;font-weight:600">R$ ${Number(item.valor_total || 0).toFixed(2)}</td>
+                      <td style="text-align:center"><span style="padding:3px 8px;border-radius:12px;font-size:10px;font-weight:700;${reprovado ? 'background:#fef2f2;color:#991b1b;border:1px solid #fca5a5' : 'background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1'}">${reprovado ? '✗ REPROVADO' : '— SEM APROVAÇÃO'}</span></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+              <div style="text-align:right;margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px">
+                <strong style="color:#92400e;font-size:13px">Total dos itens pendentes (não incluído no valor aprovado): R$ ${totalPendentePDF.toFixed(2)}</strong>
+              </div>
+              <p style="font-size:10px;color:#92400e;margin-top:6px">Estes itens não estão incluídos no valor total aprovado e podem ser autorizados posteriormente.</p>
+            </div>
+          ` : ''}
 
           ${atendimento.observacoes ? `<div style="background:#f8fafc;border-radius:8px;padding:15px;margin-bottom:20px"><h3 style="color:#1e293b;margin-bottom:10px;font-size:16px">OBSERVAÇÕES</h3><p style="color:#64748b;font-size:14px;line-height:1.6;white-space:pre-wrap">${atendimento.observacoes}</p></div>` : ''}
 
@@ -295,6 +342,11 @@ export async function gerarPDF(atendimento, configs, setIsGeneratingPDF, toast, 
           ` : ''}
 
           ${todosTecnicos.length > 0 ? `<div style="background:#f5f3ff;border-radius:8px;padding:15px;margin-bottom:20px;border-left:4px solid #7c3aed"><h3 style="color:#5b21b6;margin-bottom:8px;font-size:14px">🔧 TÉCNICO(S) RESPONSÁVEL(IS)</h3><p style="color:#4c1d95;font-size:14px;font-weight:600">${todosTecnicos.join(' • ')}</p></div>` : ''}
+
+          <div class="termos-box">
+            <h3>Termos e Condições aceitos pelo cliente</h3>
+            <div class="termos">${termosTexto}</div>
+          </div>
 
           <div style="border-top:2px solid #e2e8f0;padding-top:20px;margin-top:30px">
             <p style="text-align:center;color:#64748b;font-size:12px;margin-bottom:30px">Este é um pré-orçamento e os valores podem sofrer alterações após diagnóstico completo.</p>

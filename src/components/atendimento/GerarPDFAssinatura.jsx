@@ -37,6 +37,44 @@ export function gerarPDFAssinatura(atendimento, configs, setIsGenerating, toast)
     const itensQueixa = atendimento.itens_queixa || [];
     const itensOrcamento = atendimento.itens_orcamento || [];
 
+    // Apenas os itens aprovados somam no total; os demais vão para o bloco de pendentes
+    const somaItens = (lista) => lista.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+    const itensQueixaAprovados = itensQueixa.filter(i => i.status_aprovacao === 'aprovado');
+    const itensOrcamentoAprovados = itensOrcamento.filter(i => i.status_aprovacao === 'aprovado');
+    const itensPendentes = [...itensQueixa, ...itensOrcamento].filter(i => i.status_aprovacao !== 'aprovado');
+    const totalAprovado = somaItens(itensQueixaAprovados) + somaItens(itensOrcamentoAprovados);
+    const totalPendente = somaItens(itensPendentes);
+    const descontoPDF = Number(atendimento.desconto) || 0;
+    const valorFinalAprovado = Math.max(0, totalAprovado - descontoPDF);
+
+    const secaoPendentes = (itens) => {
+      if (!itens.length) return '';
+      return `
+        <div style="margin-bottom:18px;page-break-inside:avoid">
+          <h3 style="color:#92400e;font-size:15px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #f59e0b">ORÇAMENTO DOS ITENS QUE FICARAM PENDENTES</h3>
+          <table>
+            <thead><tr><th>Item</th><th style="text-align:center;width:70px">Qtd</th><th style="text-align:right;width:110px">Valor Unit.</th><th style="text-align:right;width:110px">Total</th><th style="text-align:center;width:110px">Situação</th></tr></thead>
+            <tbody>
+              ${itens.map(item => {
+                const reprovado = item.status_aprovacao === 'reprovado';
+                return `
+                <tr>
+                  <td>${item.nome || '-'}</td>
+                  <td style="text-align:center">${item.quantidade || 0}</td>
+                  <td style="text-align:right">R$ ${Number(item.valor_unitario || 0).toFixed(2)}</td>
+                  <td style="text-align:right;font-weight:600">R$ ${Number(item.valor_total || 0).toFixed(2)}</td>
+                  <td style="text-align:center"><span style="padding:3px 8px;border-radius:12px;font-size:10px;font-weight:700;${reprovado ? 'background:#fef2f2;color:#991b1b;border:1px solid #fca5a5' : 'background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1'}">${reprovado ? '✗ REPROVADO' : '— SEM APROVAÇÃO'}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+          <div style="text-align:right;margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px">
+            <strong style="color:#92400e;font-size:13px">Total dos itens pendentes (não incluído no valor aprovado): R$ ${totalPendente.toFixed(2)}</strong>
+          </div>
+          <p style="font-size:10px;color:#92400e;margin-top:6px">Estes itens não estão incluídos no valor total aprovado e podem ser autorizados posteriormente.</p>
+        </div>`;
+    };
+
     const secaoItens = (itens, titulo, cor) => {
       if (!itens.length) return '';
       return `
@@ -92,6 +130,9 @@ export function gerarPDFAssinatura(atendimento, configs, setIsGenerating, toast)
             .assinatura-box { border: 2px solid #16a34a; border-radius: 10px; padding: 20px; margin-top: 25px; background: #f0fdf4; page-break-inside: avoid; }
             .assinatura-box h3 { color: #166534; font-size: 16px; margin-bottom: 12px; }
             .assinatura-img { max-width: 100%; max-height: 180px; display: block; margin: 0 auto; background: white; border-radius: 6px; }
+            .termos-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 12px; margin-bottom: 16px; background: #f8fafc; page-break-inside: avoid; }
+            .termos-box h3 { font-size: 11px; color: #1e293b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .4px; }
+            .termos { column-count: 2; column-gap: 16px; font-size: 9.5px; line-height: 1.35; color: #475569; text-align: justify; white-space: pre-wrap; }
             .print-button { position: fixed; top: 20px; right: 20px; background: #f97316; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
             @media print { .print-button { display: none; } body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
           </style>
@@ -152,14 +193,16 @@ export function gerarPDFAssinatura(atendimento, configs, setIsGenerating, toast)
             </div>
           ` : ''}
 
-          ${secaoItens(itensQueixa, 'ITENS DA QUEIXA INICIAL', '#3b82f6')}
-          ${secaoItens(itensOrcamento, 'ITENS DO ORÇAMENTO', '#f97316')}
+          ${secaoItens(itensQueixaAprovados, 'ITENS APROVADOS DA QUEIXA INICIAL', '#3b82f6')}
+          ${secaoItens(itensOrcamentoAprovados, 'ITENS APROVADOS DO ORÇAMENTO', '#f97316')}
 
           <div class="totals">
-            <div class="total-row"><span>Subtotal:</span><span>R$ ${Number(atendimento.subtotal || 0).toFixed(2)}</span></div>
-            ${atendimento.desconto > 0 ? `<div class="total-row" style="color:#86efac"><span>Desconto:</span><span>- R$ ${Number(atendimento.desconto).toFixed(2)}</span></div>` : ''}
-            <div class="total-final"><span>VALOR TOTAL:</span><span class="value">R$ ${Number(atendimento.valor_final || 0).toFixed(2)}</span></div>
+            <div class="total-row"><span>Subtotal dos itens aprovados:</span><span>R$ ${totalAprovado.toFixed(2)}</span></div>
+            ${descontoPDF > 0 ? `<div class="total-row" style="color:#86efac"><span>Desconto:</span><span>- R$ ${descontoPDF.toFixed(2)}</span></div>` : ''}
+            <div class="total-final"><span>VALOR TOTAL APROVADO:</span><span class="value">R$ ${valorFinalAprovado.toFixed(2)}</span></div>
           </div>
+
+          ${secaoPendentes(itensPendentes)}
 
           ${atendimento.observacoes ? `
             <div class="section">
@@ -185,9 +228,9 @@ export function gerarPDFAssinatura(atendimento, configs, setIsGenerating, toast)
             </div>
           ` : ''}
 
-          <div class="section" style="page-break-inside:avoid">
-            <h3>TERMOS E CONDIÇÕES ACEITOS PELO CLIENTE</h3>
-            <p style="color:#475569;font-size:13px;line-height:1.7;white-space:pre-wrap">${termosAssinatura(configs).replace(/</g, '&lt;')}</p>
+          <div class="termos-box">
+            <h3>Termos e Condições aceitos pelo cliente</h3>
+            <div class="termos">${termosAssinatura(configs).replace(/</g, '&lt;')}</div>
           </div>
 
           <div class="assinatura-box">
