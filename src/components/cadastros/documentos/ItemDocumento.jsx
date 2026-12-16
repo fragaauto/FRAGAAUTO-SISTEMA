@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Upload, Download, Trash2, FileCheck2, Loader2, PenLine } from 'lucide-react';
+import { Upload, Download, Trash2, FileCheck2, Loader2, PenLine, Eye } from 'lucide-react';
 import { baixarDocumento, formatarData } from '@/lib/documentosFuncionario';
+import { tipoMidia } from '@/lib/midiaDocumento';
+import PreviewMidia from './PreviewMidia';
 import { toast } from 'sonner';
 
 export default function ItemDocumento({ titulo, descricao, doc, onUpload, onDelete, onGerar }) {
   const [baixando, setBaixando] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const midia = doc ? tipoMidia(doc.nome_arquivo) : 'outro';
 
   const baixar = async () => {
     setBaixando(true);
@@ -29,6 +33,7 @@ export default function ItemDocumento({ titulo, descricao, doc, onUpload, onDele
 
   return (
     <div className={`flex items-center gap-3 p-3 rounded-lg border ${doc ? 'bg-green-50/60 border-green-200' : 'bg-white border-slate-200'}`}>
+      {preview && <PreviewMidia doc={doc} onClose={() => setPreview(false)} />}
       <FileCheck2 className={`w-4 h-4 flex-shrink-0 ${doc ? 'text-green-600' : 'text-slate-300'}`} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-slate-800 truncate">{titulo}</p>
@@ -46,6 +51,11 @@ export default function ItemDocumento({ titulo, descricao, doc, onUpload, onDele
         <Button variant="ghost" size="icon" onClick={() => onUpload(doc)} title={doc ? 'Substituir arquivo' : 'Enviar arquivo'}>
           <Upload className="w-4 h-4" />
         </Button>
+        {doc && midia !== 'outro' && (
+          <Button variant="ghost" size="icon" className="text-blue-600" onClick={() => setPreview(true)} title="Visualizar">
+            <Eye className="w-4 h-4" />
+          </Button>
+        )}
         {doc && (
           <Button variant="ghost" size="icon" onClick={baixar} disabled={baixando} title="Abrir / baixar">
             {baixando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}

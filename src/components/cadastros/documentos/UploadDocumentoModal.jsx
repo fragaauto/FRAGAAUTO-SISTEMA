@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Sparkles } from 'lucide-react';
 import { CATEGORIAS_DOCUMENTO, CATEGORIAS_EXTRAS } from '@/lib/documentosFuncionario';
 import { extrairDadosDocumento, aplicarDadosNoFuncionario } from '@/lib/extrairDadosDocumento';
+import { ACEITA_MIDIA } from '@/lib/midiaDocumento';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -41,10 +42,14 @@ export default function UploadDocumentoModal({ open, onOpenChange, funcionario, 
     setFile(selecionado || null);
     setFileUri('');
     if (!selecionado) return;
+    const podeExtrair = selecionado.type === 'application/pdf'
+      || selecionado.type.startsWith('image/')
+      || /\.(pdf|jpe?g|png|webp)$/i.test(selecionado.name);
     setExtraindo(true);
     try {
       const upload = await base44.integrations.Core.UploadPrivateFile({ file: selecionado });
       setFileUri(upload.file_uri);
+      if (!podeExtrair) return;
       const dados = await extrairDadosDocumento(upload.file_uri);
       const preenchidos = await aplicarDadosNoFuncionario(funcionario, dados);
       if (preenchidos.length) {
@@ -110,8 +115,8 @@ export default function UploadDocumentoModal({ open, onOpenChange, funcionario, 
         </DialogHeader>
         <div className="space-y-4 py-2 max-h-[65vh] overflow-y-auto">
           <div>
-            <Label>Arquivo {docExistente ? '(deixe vazio para manter o atual)' : '*'}</Label>
-            <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={(e) => handleArquivo(e.target.files?.[0] || null)} disabled={extraindo} />
+            <Label>Arquivo — documento, foto, áudio ou vídeo {docExistente ? '(deixe vazio para manter o atual)' : '*'}</Label>
+            <Input type="file" accept={ACEITA_MIDIA} onChange={(e) => handleArquivo(e.target.files?.[0] || null)} disabled={extraindo} />
             {file && <p className="text-xs text-green-600 mt-1">{file.name}</p>}
             {extraindo && (
               <p className="text-xs text-orange-600 mt-1 flex items-center gap-1">

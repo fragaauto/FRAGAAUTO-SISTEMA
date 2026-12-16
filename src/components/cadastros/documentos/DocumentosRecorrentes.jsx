@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Download, Trash2, FileText, Loader2 } from 'lucide-react';
+import { Plus, Download, Trash2, FileText, Loader2, Eye } from 'lucide-react';
 import { CATEGORIAS_DOCUMENTO, formatarData, baixarDocumento } from '@/lib/documentosFuncionario';
+import { tipoMidia } from '@/lib/midiaDocumento';
+import PreviewMidia from './PreviewMidia';
 import { toast } from 'sonner';
 
 export default function DocumentosRecorrentes({ documentos, onNovo, onDelete }) {
   const [baixandoId, setBaixandoId] = useState(null);
+  const [preview, setPreview] = useState(null);
 
   const baixar = async (doc) => {
     setBaixandoId(doc.id);
@@ -21,6 +24,7 @@ export default function DocumentosRecorrentes({ documentos, onNovo, onDelete }) 
 
   return (
     <div className="border border-slate-200 rounded-xl overflow-hidden">
+      <PreviewMidia doc={preview} onClose={() => setPreview(null)} />
       <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-200">
         <div>
           <p className="font-semibold text-slate-800 text-sm">Documentos recorrentes e disciplinares</p>
@@ -48,6 +52,11 @@ export default function DocumentosRecorrentes({ documentos, onNovo, onDelete }) 
                 {CATEGORIAS_DOCUMENTO[doc.categoria] || 'Outros'}
               </Badge>
               <div className="flex gap-1 flex-shrink-0">
+                {tipoMidia(doc.nome_arquivo) !== 'outro' && (
+                  <Button variant="ghost" size="icon" className="text-blue-600" onClick={() => setPreview(doc)} title="Visualizar">
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                )}
                 <Button variant="ghost" size="icon" onClick={() => baixar(doc)} disabled={baixandoId === doc.id} title="Abrir / baixar">
                   {baixandoId === doc.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 </Button>

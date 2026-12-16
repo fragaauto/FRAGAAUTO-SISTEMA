@@ -14,6 +14,7 @@ import AssinaturaDigital from '@/components/assinatura/AssinaturaDigital';
 import { getTipoDisciplinar } from '@/lib/disciplinar/tipos';
 import { abrirJanelaImpressao, imprimirDocumento, gerarPdfArquivo } from '@/lib/disciplinar/impressao';
 import { formatarData } from '@/lib/documentosFuncionario';
+import FotosDisciplinar from './FotosDisciplinar';
 
 function Campo({ campo, valor, onChange }) {
   const span = campo.span === 2 ? 'col-span-2' : 'col-span-1';
@@ -82,12 +83,14 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
   const [assinaturas, setAssinaturas] = useState({});
   const [assinando, setAssinando] = useState(null);
   const [salvando, setSalvando] = useState(false);
+  const [fotos, setFotos] = useState([]);
 
   useEffect(() => {
     if (!open) return;
     if (registro?.id) {
       setDados({ ...(registro.dados || {}) });
       setAssinaturas(registro.assinaturas || {});
+      setFotos(registro.fotos || []);
       return;
     }
     const hoje = new Date().toISOString().slice(0, 10);
@@ -98,6 +101,7 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
     });
     setDados(iniciais);
     setAssinaturas({});
+    setFotos([]);
   }, [open, tipoKey, registro?.id]);
 
   if (!tipo) return null;
@@ -126,6 +130,7 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
         numero,
         data_documento: dataDocumento,
         dados: { ...dados, numero },
+        fotos,
         assinaturas,
         assinado_digitalmente: assinadoDigitalmente,
       };
@@ -235,6 +240,8 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
                 />
               ))}
             </div>
+
+            <FotosDisciplinar fotos={fotos} onChange={setFotos} />
 
             <div className="border-t pt-4">
               <div className="flex items-center gap-2 mb-1">

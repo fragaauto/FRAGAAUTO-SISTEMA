@@ -47,6 +47,24 @@
       "type": "object",
       "description": "Campos preenchidos no formul\u00e1rio do documento"
     },
+    "fotos": {
+      "type": "array",
+      "description": "Fotos anexadas ao documento disciplinar como evid\u00eancia",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file_uri": {
+            "type": "string",
+            "description": "URI privada da foto"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Nome original do arquivo"
+          }
+        }
+      },
+      "default": []
+    },
     "assinaturas": {
       "type": "object",
       "description": "Assinaturas digitais (gestor, colaborador e testemunhas) com nome e imagem"
