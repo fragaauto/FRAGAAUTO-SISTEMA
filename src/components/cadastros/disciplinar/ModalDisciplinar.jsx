@@ -115,7 +115,10 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
       let numero = registro?.numero;
       if (!numero) {
         const existentes = await base44.entities.RegistroDisciplinar.list({ limit: 500 });
-        numero = (existentes?.items || []).reduce((maior, r) => Math.max(maior, Number(r.numero) || 0), 0) + 1;
+        // Usa o menor número livre: documentos excluídos antes de assinar liberam a numeração.
+        const usados = new Set((existentes?.items || []).map((r) => Number(r.numero) || 0));
+        numero = 1;
+        while (usados.has(numero)) numero += 1;
       }
 
       const dadosRegistro = {

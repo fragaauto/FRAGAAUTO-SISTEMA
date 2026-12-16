@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Printer, Upload, Loader2, AlertTriangle, Pencil } from 'lucide-react';
+import { Printer, Upload, Loader2, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { imprimirDocumento } from '@/lib/disciplinar/impressao';
 import { formatarData } from '@/lib/documentosFuncionario';
@@ -14,6 +14,21 @@ export default function PendentesDisciplinares({ funcionario, onClose, onEditar 
   const queryClient = useQueryClient();
   const [arquivos, setArquivos] = useState({});
   const [enviando, setEnviando] = useState(null);
+  const [excluindo, setExcluindo] = useState(null);
+
+  const excluir = async (registro) => {
+    if (!window.confirm(`Excluir o documento "${registro.titulo}" nº ${registro.numero || ''}?\n\nO número ${registro.numero || ''} volta a ficar livre na numeração.`)) return;
+    setExcluindo(registro.id);
+    try {
+      await base44.entities.RegistroDisciplinar.delete(registro.id);
+      toast.success('Documento excluído e número liberado');
+      queryClient.invalidateQueries({ queryKey: ['registros_disciplinares'] });
+    } catch (e) {
+      toast.error(e?.message || 'Não foi possível excluir o documento');
+    } finally {
+      setExcluindo(null);
+    }
+  };
 
   const { data: registros = [], isLoading } = useQuery({
     queryKey: ['registros_disciplinares'],
@@ -96,6 +111,16 @@ export default function PendentesDisciplinares({ funcionario, onClose, onEditar 
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => reimprimir(registro)}>
                     <Printer className="w-4 h-4 mr-1" />Reimprimir
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-red-600 border-red-200 hover:bg-red-50"
+                    disabled={excluindo === registro.id}
+                    onClick={() => excluir(registro)}
+                  >
+                    {excluindo === registro.id ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1" />}
+                    Excluir
                   </Button>
                   <Input
                     type="file"
