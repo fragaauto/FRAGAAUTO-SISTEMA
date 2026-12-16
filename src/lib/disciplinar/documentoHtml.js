@@ -22,7 +22,7 @@ const localData = (iso) => {
   return `${EMPRESA.cidade}, ${base.getDate()} de ${MESES[base.getMonth()]} de ${base.getFullYear()}.`;
 };
 const cargo = (funcionario) => funcionario?.funcao_nome || '';
-const admissao = () => '';
+const admissao = (d) => dataFmt(d?.admissao);
 
 const cabecalho = (tipo) => `
   <div class="head">
@@ -65,7 +65,7 @@ const identificacaoColaborador = (d, funcionario) => `
   ${linha('Nome do colaborador', funcionario?.nome_completo)}
   ${linha('Cargo', cargo(funcionario))}
   ${linha('Setor', d.setor)}
-  ${linha('Admissão', admissao(funcionario))}
+  ${linha('Admissão', admissao(d))}
 `;
 
 const RESULTADOS_FAIXAS = [
@@ -183,7 +183,7 @@ const RENDERIZADORES = {
     ${sec('', 'Identificação do empregado', `
       ${linha('Nome completo', funcionario?.nome_completo)}
       <div class="grid2">${linha('CPF', d.cpf)}${linha('RG', d.rg)}</div>
-      <div class="grid2">${linha('Cargo', cargo(funcionario))}${linha('Setor', d.setor)}${linha('Admissão', admissao(funcionario))}</div>
+      <div class="grid2">${linha('Cargo', cargo(funcionario))}${linha('Setor', d.setor)}${linha('Admissão', admissao(d))}</div>
       <div class="grid2">${linha('Data de desligamento', dataFmt(d.data_desligamento))}${linha('Salário (R$)', moeda(d.salario))}</div>
     `)}
     ${sec('', 'Enquadramento legal', `
@@ -227,7 +227,7 @@ const RENDERIZADORES = {
       ${linha('Nome completo', funcionario?.nome_completo)}
       <div class="grid2">${linha('CPF', d.cpf)}${linha('RG', d.rg)}</div>
       <div class="grid2">${linha('Cargo / função', cargo(funcionario))}${linha('Setor', d.setor)}</div>
-      <div class="grid2">${linha('Data de admissão', admissao(funcionario))}${linha('Salário atual (R$)', moeda(d.salario))}</div>
+      <div class="grid2">${linha('Data de admissão', admissao(d))}${linha('Salário atual (R$)', moeda(d.salario))}</div>
     `)}
     ${sec(3, 'Descrição circunstanciada da falta', `
       <div class="grid2">${linha('Data do fato', dataFmt(d.data_fato))}${linha('Horário', d.hora_fato)}${linha('Local', d.local_fato)}</div>
@@ -283,7 +283,7 @@ const RENDERIZADORES = {
     `)}
     ${sec(2, 'Identificação das partes', `
       ${linha('Nome do colaborador envolvido', funcionario?.nome_completo)}
-      <div class="grid2">${linha('Cargo', cargo(funcionario))}${linha('Setor', d.setor)}${linha('Admissão', admissao(funcionario))}</div>
+      <div class="grid2">${linha('Cargo', cargo(funcionario))}${linha('Setor', d.setor)}${linha('Admissão', admissao(d))}</div>
       ${linha('Responsável / condutor da reunião', d.condutor)}
       ${linha('Testemunhas presentes', d.testemunhas_presentes)}
     `)}

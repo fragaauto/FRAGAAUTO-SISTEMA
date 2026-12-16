@@ -98,6 +98,7 @@ export const TIPOS_DISCIPLINARES = [
     ],
     campos: [
       { name: 'data', label: 'Data da avaliação', type: 'date' },
+      { name: 'admissao', label: 'Data de admissão', type: 'date' },
       { name: 'setor', label: 'Setor', type: 'text' },
       { name: 'periodo_inicio', label: 'Período avaliado – de', type: 'date' },
       { name: 'periodo_fim', label: 'Período avaliado – até', type: 'date' },
@@ -123,6 +124,7 @@ export const TIPOS_DISCIPLINARES = [
     ],
     campos: [
       { name: 'data', label: 'Data', type: 'date' },
+      { name: 'admissao', label: 'Data de admissão', type: 'date' },
       { name: 'data_fato', label: 'Data do fato', type: 'date' },
       { name: 'hora_fato', label: 'Hora do fato', type: 'time' },
       { name: 'ocorrencia', label: 'Nª da ocorrência', type: 'text' },
@@ -145,6 +147,7 @@ export const TIPOS_DISCIPLINARES = [
     ],
     campos: [
       { name: 'data', label: 'Data', type: 'date' },
+      { name: 'admissao', label: 'Data de admissão', type: 'date' },
       { name: 'dias', label: 'Nº de dias', type: 'number' },
       { name: 'setor', label: 'Setor', type: 'text' },
       { name: 'periodo_inicio', label: 'Período – de', type: 'date' },
@@ -169,6 +172,7 @@ export const TIPOS_DISCIPLINARES = [
     ],
     campos: [
       { name: 'data', label: 'Data', type: 'date' },
+      { name: 'admissao', label: 'Data de admissão', type: 'date' },
       { name: 'cpf', label: 'CPF', type: 'text' },
       { name: 'rg', label: 'RG', type: 'text' },
       { name: 'data_desligamento', label: 'Data de desligamento', type: 'date' },
@@ -200,6 +204,7 @@ export const TIPOS_DISCIPLINARES = [
       { name: 'cargo_representante', label: 'Cargo do representante', type: 'text', span: 2 },
       { name: 'cpf', label: 'CPF do trabalhador', type: 'text' },
       { name: 'rg', label: 'RG do trabalhador', type: 'text' },
+      { name: 'admissao', label: 'Data de admissão', type: 'date' },
       { name: 'setor', label: 'Setor', type: 'text' },
       { name: 'salario', label: 'Salário atual (R$)', type: 'money' },
       { name: 'data_fato', label: 'Data do fato', type: 'date' },
@@ -232,6 +237,7 @@ export const TIPOS_DISCIPLINARES = [
     ],
     campos: [
       { name: 'data_reuniao', label: 'Data da reunião', type: 'date' },
+      { name: 'admissao', label: 'Data de admissão', type: 'date' },
       { name: 'hora_reuniao', label: 'Hora da reunião', type: 'time' },
       { name: 'local_fato', label: 'Local onde ocorreu o fato', type: 'text' },
       { name: 'data_fato', label: 'Data do fato', type: 'date' },
