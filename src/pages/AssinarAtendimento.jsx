@@ -37,7 +37,7 @@ export default function AssinarAtendimento() {
   const [showAssinatura, setShowAssinatura] = useState(false);
   const [assinaturaData, setAssinaturaData] = useState(null);
   const [concluido, setConcluido] = useState(false);
-  const [aceite, setAceite] = useState(false);
+  const [aceite, setAceite] = useState(true);
 
   const { data: atendimento, isLoading, isError } = useQuery({
     queryKey: ['atendimento-assinatura', id],
@@ -418,23 +418,25 @@ export default function AssinarAtendimento() {
 
         {/* Termos e Condições */}
         <Card className="border-slate-300">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileText className="w-5 h-5 text-slate-500" />
+          <CardHeader className="py-3">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <FileText className="w-4 h-4 text-slate-500" />
               Termos e Condições
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{termos}</p>
+          <CardContent className="space-y-3">
+            <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="text-[11px] text-slate-700 whitespace-pre-wrap leading-snug">{termos}</p>
+            </div>
             {!concluido && !jaAssinado && (
-              <label className="flex items-start gap-3 p-3 rounded-lg border border-slate-300 bg-slate-50 cursor-pointer">
+              <label className="flex items-start gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={aceite}
                   onChange={(e) => setAceite(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-orange-500"
+                  className="mt-0.5 w-4 h-4 accent-orange-500"
                 />
-                <span className="text-sm font-medium text-slate-800">
+                <span className="text-xs font-medium text-slate-800">
                   Estou ciente e concordo com os termos acima.
                 </span>
               </label>
