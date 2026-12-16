@@ -20,16 +20,26 @@ export default function AssinaturaDigital({ onSave, onClose, title = "Assinar" }
     ctx.lineJoin = 'round';
   }, []);
 
-  const startDrawing = (e) => {
+  // Converte a posição do dedo/mouse (pixels da tela) para os pixels internos do canvas
+  const getPos = (e) => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
+    const point = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    return {
+      x: (point.clientX - rect.left) * (canvas.width / rect.width),
+      y: (point.clientY - rect.top) * (canvas.height / rect.height),
+    };
+  };
+
+  const startDrawing = (e) => {
+    if (e.cancelable) e.preventDefault();
+    const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    
+
     ctx.beginPath();
-    
-    const x = (e.clientX || e.touches[0].clientX) - rect.left;
-    const y = (e.clientY || e.touches[0].clientY) - rect.top;
-    
+
+    const { x, y } = getPos(e);
+
     ctx.moveTo(x, y);
     setIsDrawing(true);
     setIsEmpty(false);
@@ -37,14 +47,12 @@ export default function AssinaturaDigital({ onSave, onClose, title = "Assinar" }
 
   const draw = (e) => {
     if (!isDrawing) return;
-    
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const ctx = canvas.getContext('2d');
-    
-    const x = (e.clientX || e.touches[0].clientX) - rect.left;
-    const y = (e.clientY || e.touches[0].clientY) - rect.top;
-    
+    if (e.cancelable) e.preventDefault();
+
+    const ctx = canvasRef.current.getContext('2d');
+
+    const { x, y } = getPos(e);
+
     ctx.lineTo(x, y);
     ctx.stroke();
   };
