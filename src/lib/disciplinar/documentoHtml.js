@@ -34,6 +34,18 @@ const cabecalho = (tipo) => `
   ${tipo.nota ? `<div class="note">${esc(tipo.nota)}</div>` : ''}
 `;
 
+const blocoFotos = (fotos = []) => {
+  if (!fotos.length) return '';
+  return `
+    <div class="sec">
+      <h3>Fotos anexadas</h3>
+      <div class="fotos">
+        ${fotos.map((foto) => `<div class="foto"><img src="${esc(foto.url)}" alt="" /></div>`).join('')}
+      </div>
+    </div>
+  `;
+};
+
 const blocoAssinaturas = (tipo, assinaturas = {}) => `
   <div class="sigs">
     ${(tipo.assinantes || []).map((s) => {
@@ -264,6 +276,9 @@ export const CSS_DOCUMENTO = `
   th, td { border: 1px solid #999; padding: 3px 6px; vertical-align: top; }
   th { background: #e8e8e8; text-align: left; text-transform: uppercase; font-size: 8.6px; letter-spacing: .3px; }
   .local { margin-top: 12px; font-size: 9.4px; }
+  .fotos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .foto { border: 1px solid #999; padding: 3px; background: #fcfcfc; page-break-inside: avoid; }
+  .foto img { display: block; max-height: 210px; max-width: 340px; width: auto; height: auto; }
   .sigs { display: flex; gap: 12px; margin-top: 22px; page-break-inside: avoid; }
   .sig { flex: 1; text-align: center; }
   .sig img { max-height: 46px; max-width: 100%; }
@@ -277,7 +292,7 @@ export function documentoCorpo(registro, funcionario) {
   if (!tipo) return '';
   const render = RENDERIZADORES[tipo.key];
   const corpo = render ? render(registro.dados || {}, funcionario || {}) : '';
-  return `${cabecalho(tipo)}${corpo}${blocoAssinaturas(tipo, registro.assinaturas || {})}`;
+  return `${cabecalho(tipo)}${corpo}${blocoFotos(registro.fotos_impressao || [])}${blocoAssinaturas(tipo, registro.assinaturas || {})}`;
 }
 
 export function documentoCompleto(registro, funcionario) {

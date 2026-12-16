@@ -40,8 +40,9 @@ export default function PendentesDisciplinares({ funcionario, onClose, onEditar 
     (r) => r.funcionario_id === funcionario?.id && r.status === 'pendente_assinatura'
   );
 
-  const reimprimir = (registro) => {
-    if (!imprimirDocumento(registro, funcionario)) toast.error('Permita pop-ups para imprimir o documento');
+  const reimprimir = async (registro) => {
+    const impresso = await imprimirDocumento(registro, funcionario);
+    if (!impresso) toast.error('Permita pop-ups para imprimir o documento');
   };
 
   const anexar = async (registro) => {

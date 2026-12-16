@@ -151,7 +151,8 @@ export default function ModalDisciplinar({ open, onOpenChange, funcionario, tipo
 
       const objeto = { ...(registro || {}), id: registroId, tipo: tipo.key, ...dadosRegistro };
 
-      if (!imprimirDocumento(objeto, funcionario, janela)) {
+      const impresso = await imprimirDocumento(objeto, funcionario, janela);
+      if (!impresso) {
         toast.error('Permita pop-ups para imprimir o documento');
       }
 
