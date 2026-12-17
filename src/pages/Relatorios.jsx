@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FileSpreadsheet, Calendar, CheckCircle, XCircle, DollarSign, FileText, Users, TrendingUp, Package, FileDown, Search, X, Loader2, Undo2 } from 'lucide-react';
+import { FileSpreadsheet, Calendar, CheckCircle, XCircle, DollarSign, FileText, Users, TrendingUp, Package, FileDown, Search, X, Loader2, Undo2, BarChart3 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import RelatorioProdutos from '@/components/relatorios/RelatorioProdutos';
@@ -19,6 +19,7 @@ import { paginaPermitida } from '@/components/modulos';
 import RelatorioTecnicos from '@/components/relatorios/RelatorioTecnicos';
 import RelatorioRanking from '@/components/relatorios/RelatorioRanking';
 import RelatorioRetornos from '@/components/relatorios/RelatorioRetornos';
+import AnaliseDesempenho from '@/components/relatorios/AnaliseDesempenho';
 import { useUnidade } from '@/lib/UnidadeContext';
 
 export default function Relatorios() {
@@ -375,6 +376,9 @@ export default function Relatorios() {
             <TabsTrigger value="produtos" className="flex items-center gap-2"><Package className="w-4 h-4" />Produtos Vendidos</TabsTrigger>
             <TabsTrigger value="ranking" className="flex items-center gap-2"><TrendingUp className="w-4 h-4" />Ranking Serviços</TabsTrigger>
             <TabsTrigger value="tecnicos" className="flex items-center gap-2"><Users className="w-4 h-4" />Produção Técnicos</TabsTrigger>
+            {isAdmin && (
+              <TabsTrigger value="desempenho" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" />Desempenho</TabsTrigger>
+            )}
             <TabsTrigger value="retornos" className="flex items-center gap-2 text-red-700"><Undo2 className="w-4 h-4" />Retornos</TabsTrigger>
           </TabsList>
 
@@ -445,6 +449,12 @@ export default function Relatorios() {
               periodoFixo={periodoFixoConfig}
             />
           </TabsContent>
+
+          {isAdmin && (
+            <TabsContent value="desempenho">
+              <AnaliseDesempenho atendimentos={atendimentos} config={config} isAdmin={isAdmin} />
+            </TabsContent>
+          )}
 
           <TabsContent value="retornos">
             <RelatorioRetornos atendimentos={atendimentos} labelPeriodo={labelPeriodo} />
