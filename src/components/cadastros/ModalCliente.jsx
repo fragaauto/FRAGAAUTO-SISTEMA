@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { buscarCep, formatarCep, montarEndereco } from '@/lib/cep';
 import { useUnidade } from '@/lib/UnidadeContext';
 import BancoCreditoCliente from './BancoCreditoCliente';
+import SeletorGruposCliente, { useGruposClientes } from './SeletorGruposCliente';
 
 const VAZIO = {
   tipo_pessoa: 'fisica', nome: '', telefone: '', email: '', cpf_cnpj: '', data_nascimento: '',
@@ -34,10 +35,17 @@ export default function ModalCliente({ open, onClose, cliente, onSaved }) {
   const [form, setForm] = useState(VAZIO);
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [gruposSel, setGruposSel] = useState([]);
+  const { data: gruposCliente = [] } = useGruposClientes(open && editando);
 
   useEffect(() => {
     if (open) setForm(camposDe(cliente));
   }, [open, cliente?.id]);
+
+  useEffect(() => {
+    if (!open || !editando) return;
+    setGruposSel(gruposCliente.filter((g) => (g.cliente_ids || []).includes(cliente.id)).map((g) => g.id));
+  }, [open, cliente?.id, gruposCliente]);
 
   const set = (campo, valor) => setForm((p) => ({ ...p, [campo]: valor }));
 
@@ -83,6 +91,21 @@ export default function ModalCliente({ open, onClose, cliente, onSaved }) {
     try {
       if (editando) {
         await base44.entities.Cliente.update(cliente.id, payload);
+        const atualizacoesGrupos = gruposCliente
+          .map((g) => {
+            const ids = g.cliente_ids || [];
+            const deveEstar = gruposSel.includes(g.id);
+            const esta = ids.includes(cliente.id);
+            if (deveEstar === esta) return null;
+            return base44.entities.GrupoClientes.update(g.id, {
+              cliente_ids: deveEstar ? [...ids, cliente.id] : ids.filter((id) => id !== cliente.id),
+            });
+          })
+          .filter(Boolean);
+        if (atualizacoesGrupos.length) {
+          await Promise.all(atualizacoesGrupos);
+          queryClient.invalidateQueries(['grupos-clientes']);
+        }
         toast.success('Cliente atualizado!');
       } else {
         const { items } = await base44.entities.Cliente.filter({}, { sort: '-codigo', limit: 1, fields: ['codigo'] });
@@ -238,6 +261,14 @@ export default function ModalCliente({ open, onClose, cliente, onSaved }) {
               </div>
             </div>
           </div>
+
+          {editando && (
+            <SeletorGruposCliente
+              tipoPessoa={form.tipo_pessoa}
+              selecionados={gruposSel}
+              onChange={setGruposSel}
+            />
+          )}
 
           {editando && <BancoCreditoCliente cliente={cliente} />}
         </div>
