@@ -51,7 +51,7 @@ import ChecklistAssistente from '../components/checklist/ChecklistAssistente';
 import RetornoServicoCard from '../components/atendimento/RetornoServicoCard';
 import ExecucaoEncomendaCard from '../components/atendimento/ExecucaoEncomendaCard';
 import SeletorVariacao from '../components/produtos/SeletorVariacao';
-import SugestaoMaoDeObraDialog from '../components/atendimento/SugestaoMaoDeObraDialog';
+import SugestaoMaoDeObraBalao from '../components/atendimento/SugestaoMaoDeObraBalao';
 import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, nomePareceMaoDeObra, TIPO_MAO_DE_OBRA, TIPO_PECA } from '@/lib/maoDeObra';
 import { useUnidade } from '@/lib/UnidadeContext';
 
@@ -1549,7 +1549,7 @@ export default function NovoAtendimento() {
         isLoading={cadastrandoProduto}
       />
 
-      <SugestaoMaoDeObraDialog
+      <SugestaoMaoDeObraBalao
         sugestao={sugestaoMO}
         onConfirm={() => {
           const labor = sugestaoMO?.labor;

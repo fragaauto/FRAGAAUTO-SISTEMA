@@ -24,7 +24,7 @@ import {
   removerDescontoPromocao,
   rotuloPromocaoItem,
 } from '@/lib/promocaoProduto';
-import SugestaoMaoDeObraDialog from '@/components/atendimento/SugestaoMaoDeObraDialog';
+import SugestaoMaoDeObraBalao from '@/components/atendimento/SugestaoMaoDeObraBalao';
 import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, itemEhMaoDeObra } from '@/lib/maoDeObra';
 
 export default function AdicionarItemOrcamento({ atendimento, produtos, user, onSave, isLoading }) {
@@ -388,7 +388,7 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
           setProdutoComVariacao(null);
         }}
       />
-      <SugestaoMaoDeObraDialog
+      <SugestaoMaoDeObraBalao
         sugestao={sugestaoMO}
         onConfirm={() => {
           const labor = sugestaoMO?.labor;

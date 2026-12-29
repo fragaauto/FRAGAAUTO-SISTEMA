@@ -22,7 +22,7 @@ import { useOfertasPromocao, buscarOferta, aplicarDescontoPromocao, removerDesco
 import BoxPromocaoItem from '@/components/promocoes/BoxPromocaoItem';
 import { useQuery } from '@tanstack/react-query';
 import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, itemEhMaoDeObra } from '@/lib/maoDeObra';
-import SugestaoMaoDeObraDialog from '@/components/atendimento/SugestaoMaoDeObraDialog';
+import SugestaoMaoDeObraBalao from '@/components/atendimento/SugestaoMaoDeObraBalao';
 
 const STATUS_CONFIG = {
   ok: { icon: CheckCircle2, color: 'bg-green-500 hover:bg-green-600', textColor: 'text-green-600' },
@@ -575,7 +575,7 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
         open={!!produtoAlerta}
         onClose={() => setProdutoAlerta(null)}
       />
-      <SugestaoMaoDeObraDialog
+      <SugestaoMaoDeObraBalao
         sugestao={sugestaoMO}
         onConfirm={confirmarSugestaoMO}
         onClose={() => setSugestaoMO(null)}

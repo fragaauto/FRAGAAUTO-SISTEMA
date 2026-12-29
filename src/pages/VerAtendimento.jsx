@@ -58,6 +58,8 @@ import AdicionarItemOrcamento from '../components/orcamento/AdicionarItemOrcamen
 import ItemOrcamento from '../components/orcamento/ItemOrcamento';
 import ItemOrcamentoComEncomenda from '../components/orcamento/ItemOrcamentoComEncomenda';
 import SeletorVariacao from '../components/produtos/SeletorVariacao';
+import SugestaoMaoDeObraBalao from '../components/atendimento/SugestaoMaoDeObraBalao';
+import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe } from '@/lib/maoDeObra';
 import OrcamentoWhatsAppModal from '../components/orcamento/OrcamentoWhatsAppModal';
 import FotosOrcamento from '../components/orcamento/FotosOrcamento';
 import DuplicarOrcamentoButton from '../components/orcamento/DuplicarOrcamentoButton';
@@ -129,6 +131,7 @@ export default function VerAtendimento() {
   const [itensOrcamentoEdit, setItensOrcamentoEdit] = useState([]);
   const [queixaTextoEdit, setQueixaTextoEdit] = useState('');
   const [searchProdutoQueixa, setSearchProdutoQueixa] = useState('');
+  const [sugestaoMO, setSugestaoMO] = useState(null);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [enviandoLinkOrcamento, setEnviandoLinkOrcamento] = useState(false);
   const [showAssistenteIA, setShowAssistenteIA] = useState(false);
@@ -381,10 +384,8 @@ export default function VerAtendimento() {
       return;
     }
 
-    const precoBase = variacao
-      ? (variacao.usar_faixa_preco ? (variacao.valor_minimo ?? variacao.valor) : variacao.valor)
-      : (produto.usar_faixa_preco ? (produto.valor_minimo ?? produto.valor) : produto.valor);
-    const valorUnit = Number(precoBase) || 0;
+    const horaTecnica = horaTecnicaDe(configs[0]);
+    const valorUnit = valorUnitarioProduto(produto, variacao, horaTecnica);
 
     const novoItem = {
       produto_id: produto.id,
@@ -399,7 +400,8 @@ export default function VerAtendimento() {
       status_servico: 'aguardando_autorizacao',
       observacao_item: variacao?.descricao || '',
       variacao_id: variacao?.id || '',
-      variacao_nome: variacao?.nome || ''
+      variacao_nome: variacao?.nome || '',
+      ...camposTempoItem(produto),
     };
 
     setItensQueixaEdit(prev => [...prev, novoItem]);
@@ -408,6 +410,16 @@ export default function VerAtendimento() {
     if (estoqueBaixo(produto)) {
       setAlertaQtd(1);
       setProdutoAlerta(produto);
+    }
+
+    const sugestao = montarSugestaoMaoDeObra(produto, produtos, horaTecnica);
+    if (sugestao) {
+      const idsExistentes = [
+        ...itensQueixaEdit.map(i => i.produto_id),
+        ...(atendimento.itens_queixa || []).map(i => i.produto_id),
+        ...(atendimento.itens_orcamento || []).map(i => i.produto_id),
+      ];
+      if (!idsExistentes.includes(sugestao.labor.id)) setSugestaoMO(sugestao);
     }
   };
 
@@ -2149,6 +2161,16 @@ export default function VerAtendimento() {
           if (produtoComVariacaoQueixa) adicionarProdutoQueixa(produtoComVariacaoQueixa.id, variacao);
           setProdutoComVariacaoQueixa(null);
         }}
+      />
+
+      <SugestaoMaoDeObraBalao
+        sugestao={sugestaoMO}
+        onConfirm={() => {
+          const labor = sugestaoMO?.labor;
+          setSugestaoMO(null);
+          if (labor) adicionarProdutoQueixa(labor.id);
+        }}
+        onClose={() => setSugestaoMO(null)}
       />
 
       {showLinkDialog && (

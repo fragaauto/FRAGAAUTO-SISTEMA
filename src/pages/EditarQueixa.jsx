@@ -26,7 +26,7 @@ import SeletorVariacao from '@/components/produtos/SeletorVariacao';
 import { calcularPrecoLista, listasAplicaveisProduto } from '@/lib/listaPrecos';
 import SeletorListaPreco from '@/components/precos/SeletorListaPreco';
 import { valorFinalAtendimento } from '@/lib/creditoCliente';
-import SugestaoMaoDeObraDialog from '@/components/atendimento/SugestaoMaoDeObraDialog';
+import SugestaoMaoDeObraBalao from '@/components/atendimento/SugestaoMaoDeObraBalao';
 import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, itemEhMaoDeObra } from '@/lib/maoDeObra';
 
 export default function EditarQueixa() {
@@ -562,7 +562,7 @@ export default function EditarQueixa() {
           setProdutoComVariacao(null);
         }}
       />
-      <SugestaoMaoDeObraDialog
+      <SugestaoMaoDeObraBalao
         sugestao={sugestaoMO}
         onConfirm={confirmarSugestaoMO}
         onClose={() => setSugestaoMO(null)}
