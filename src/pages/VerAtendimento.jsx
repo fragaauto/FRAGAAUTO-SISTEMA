@@ -59,7 +59,7 @@ import ItemOrcamento from '../components/orcamento/ItemOrcamento';
 import ItemOrcamentoComEncomenda from '../components/orcamento/ItemOrcamentoComEncomenda';
 import SeletorVariacao from '../components/produtos/SeletorVariacao';
 import SugestaoMaoDeObraBalao from '../components/atendimento/SugestaoMaoDeObraBalao';
-import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe } from '@/lib/maoDeObra';
+import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, itemEhMaoDeObra, calcularValorMaoDeObra } from '@/lib/maoDeObra';
 import OrcamentoWhatsAppModal from '../components/orcamento/OrcamentoWhatsAppModal';
 import FotosOrcamento from '../components/orcamento/FotosOrcamento';
 import DuplicarOrcamentoButton from '../components/orcamento/DuplicarOrcamentoButton';
@@ -340,6 +340,20 @@ export default function VerAtendimento() {
 
   const atualizarItemQueixaEdit = (index, field, value) => {
     const novosItens = [...itensQueixaEdit];
+    if (field === 'tempo_horas') {
+      const tempo = value === '' ? '' : parseFloat(value) || 0;
+      novosItens[index] = { ...novosItens[index], tempo_horas: tempo };
+      const horaTecnica = horaTecnicaDe(configs[0]);
+      if (horaTecnica > 0) {
+        novosItens[index].valor_unitario = calcularValorMaoDeObra(tempo || 0, horaTecnica);
+      }
+      const quantidade = novosItens[index].quantidade === '' ? 0 : Number(novosItens[index].quantidade);
+      const valorUnitario = Number(novosItens[index].valor_unitario) || 0;
+      const desc = Number(novosItens[index].desconto_item) || 0;
+      novosItens[index].valor_total = Math.max(0, quantidade * valorUnitario - desc);
+      setItensQueixaEdit(novosItens);
+      return;
+    }
     if (field === 'quantidade') {
       const qtd = value === '' ? '' : Math.max(1, parseInt(value) || 1);
       novosItens[index] = { ...novosItens[index], quantidade: qtd };
@@ -1175,7 +1189,20 @@ export default function VerAtendimento() {
                                 <Trash2 className="w-4 h-4" />
                               </Button>
                             </div>
-                            <div className="grid grid-cols-2 gap-3 mb-3">
+                            <div className={`grid gap-3 mb-3 ${itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                              {itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) && (
+                                <div>
+                                  <Label className="text-xs">Tempo (h)</Label>
+                                  <Input
+                                    type="number"
+                                    step="0.25"
+                                    min="0"
+                                    value={item.tempo_horas ?? ''}
+                                    onChange={(e) => atualizarItemQueixaEdit(idx, 'tempo_horas', e.target.value)}
+                                    className="h-9"
+                                  />
+                                </div>
+                              )}
                               <div>
                                 <Label className="text-xs">Quantidade</Label>
                                 <Input
