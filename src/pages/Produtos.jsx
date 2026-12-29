@@ -139,7 +139,8 @@ export default function Produtos() {
                  'valor_minimo', 'valor_maximo', 'custo', 'descricao', 'vantagens', 'desvantagens',
                  'peca_externa', 'aplicacao_universal', 'modelos_compativeis', 'ativo', 
                  'controla_estoque', 'estoque_atual', 'estoque_minimo', 'estoque_desejado',
-                 'localizacao_estoque', 'fornecedores', 'fotos', 'composicao', 'variacoes', 'unidade_id']
+                 'localizacao_estoque', 'fornecedores', 'fotos', 'composicao', 'variacoes', 'unidade_id',
+                 'tipo_item', 'tempo_horas', 'valor_manual', 'mao_de_obra_id']
       });
       return items;
     },

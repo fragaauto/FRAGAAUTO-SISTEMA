@@ -191,7 +191,7 @@ export default function VerAtendimento() {
   const { data: produtos = [] } = useQuery({
     queryKey: ['produtos'],
     queryFn: async () => {
-      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 2000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'peca_externa', 'composicao', 'fornecedores', 'controla_estoque', 'estoque_atual'] });
+      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 2000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'peca_externa', 'composicao', 'fornecedores', 'controla_estoque', 'estoque_atual', 'tipo_item', 'tempo_horas', 'valor_manual', 'mao_de_obra_id'] });
       return page.items;
     },
     staleTime: 10 * 60 * 1000,
