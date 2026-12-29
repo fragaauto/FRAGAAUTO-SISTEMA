@@ -1298,6 +1298,16 @@ export default function VerAtendimento() {
                             </div>
                           )}
                         </div>
+
+                        <SugestaoMaoDeObraBalao
+                          sugestao={sugestaoMO}
+                          onConfirm={() => {
+                            const labor = sugestaoMO?.labor;
+                            setSugestaoMO(null);
+                            if (labor) adicionarProdutoQueixa(labor.id);
+                          }}
+                          onClose={() => setSugestaoMO(null)}
+                        />
                         
                         <div className="flex gap-2 pt-4 border-t">
                           <Button
@@ -2188,16 +2198,6 @@ export default function VerAtendimento() {
           if (produtoComVariacaoQueixa) adicionarProdutoQueixa(produtoComVariacaoQueixa.id, variacao);
           setProdutoComVariacaoQueixa(null);
         }}
-      />
-
-      <SugestaoMaoDeObraBalao
-        sugestao={sugestaoMO}
-        onConfirm={() => {
-          const labor = sugestaoMO?.labor;
-          setSugestaoMO(null);
-          if (labor) adicionarProdutoQueixa(labor.id);
-        }}
-        onClose={() => setSugestaoMO(null)}
       />
 
       {showLinkDialog && (
