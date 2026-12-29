@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   Save,
   Loader2,
-  Plus,
   Trash2,
   Search
 } from 'lucide-react';

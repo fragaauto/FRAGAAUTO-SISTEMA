@@ -34,10 +34,8 @@ import {
   AlertTriangle,
   Save,
   Search,
-  Plus,
   Sparkles,
   Lock,
-  Wrench,
   FileCheck2
 } from 'lucide-react';
 import ItemAprovacao from '../components/aprovacao/ItemAprovacao';
@@ -55,7 +53,6 @@ import { creditoAplicavel, valorFinalAtendimento } from '@/lib/creditoCliente';
 import AbaFinalizacaoPagamento from '../components/financeiro/AbaFinalizacaoPagamento';
 import FotosAtendimento from '../components/atendimento/FotosAtendimento';
 import AdicionarItemOrcamento from '../components/orcamento/AdicionarItemOrcamento';
-import ItemOrcamento from '../components/orcamento/ItemOrcamento';
 import ItemOrcamentoComEncomenda from '../components/orcamento/ItemOrcamentoComEncomenda';
 import SeletorVariacao from '../components/produtos/SeletorVariacao';
 import SugestaoMaoDeObraBalao from '../components/atendimento/SugestaoMaoDeObraBalao';
