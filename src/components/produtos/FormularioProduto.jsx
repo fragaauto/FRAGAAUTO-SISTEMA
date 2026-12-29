@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Trash2, ImagePlus, X, Loader2, Package, Wrench } from 'lucide-react';
 import { TIPO_PECA, TIPO_MAO_DE_OBRA, nomePareceMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, ehMaoDeObra } from '@/lib/maoDeObra';
 import SeletorComponenteKit from '@/components/produtos/SeletorComponenteKit';
+import SeletorMaoDeObra from '@/components/produtos/SeletorMaoDeObra';
 import VariacoesProduto from '@/components/produtos/VariacoesProduto';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -339,22 +340,11 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
       {!ehMO && (
         <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
           <Label>Mão de obra vinculada (sugerida ao lançar a peça)</Label>
-          <Select
-            value={formData.mao_de_obra_id || 'nenhuma'}
-            onValueChange={(value) => setFormData({ ...formData, mao_de_obra_id: value === 'nenhuma' ? '' : value })}
-          >
-            <SelectTrigger className="h-11 mt-1">
-              <SelectValue placeholder="Nenhuma" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="nenhuma">Nenhuma</SelectItem>
-              {produtosMaoDeObra.map(p => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.codigo ? `${p.codigo} - ` : ''}{p.nome}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SeletorMaoDeObra
+            produtos={produtosMaoDeObra}
+            value={formData.mao_de_obra_id || ''}
+            onChange={(id) => setFormData({ ...formData, mao_de_obra_id: id })}
+          />
           <p className="text-xs text-slate-500 mt-1">
             Ao incluir esta peça em uma queixa, orçamento ou checklist, o sistema sugere incluir esta mão de obra.
           </p>
