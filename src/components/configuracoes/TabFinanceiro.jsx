@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Save, Loader2, Plus, Trash2, Percent } from 'lucide-react';
+import { Save, Loader2, Plus, Trash2, Percent, Wrench } from 'lucide-react';
 import TaxasMaquininha from './TaxasMaquininha';
 
 export default function TabFinanceiro({ formData, onChange, onSave, isSaving }) {
@@ -30,6 +30,32 @@ export default function TabFinanceiro({ formData, onChange, onSave, isSaving }) 
 
   return (
     <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Wrench className="w-5 h-5 text-purple-500" />
+            Valor da Hora Técnica
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-slate-500">
+            Valor usado para calcular a mão de obra: tempo (horas) × valor da hora técnica.
+          </p>
+          <div className="flex items-center gap-2 max-w-xs">
+            <span className="text-slate-500 text-sm">R$</span>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.valor_hora_tecnica ?? ''}
+              onChange={e => onChange('valor_hora_tecnica', parseFloat(e.target.value) || 0)}
+              placeholder="0.00"
+            />
+            <span className="text-slate-500 text-sm whitespace-nowrap">/ hora</span>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader><CardTitle>Formas de Pagamento</CardTitle></CardHeader>
         <CardContent className="space-y-3">

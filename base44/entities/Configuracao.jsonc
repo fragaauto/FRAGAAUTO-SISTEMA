@@ -33,6 +33,11 @@
     "whatsapp_atendimento": {
       "type": "string"
     },
+    "valor_hora_tecnica": {
+      "type": "number",
+      "default": 0,
+      "description": "Valor da hora t\u00e9cnica (R$). Usado para calcular o valor da m\u00e3o de obra: tempo (horas) x valor da hora t\u00e9cnica."
+    },
     "mensagem_link_cliente": {
       "type": "string"
     },

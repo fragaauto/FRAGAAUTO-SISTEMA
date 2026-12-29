@@ -10,10 +10,38 @@ import { calcularPrecoLista, listasAplicaveisProduto } from '@/lib/listaPrecos';
 import { useOfertasPromocao, buscarOferta, aplicarDescontoPromocao, removerDescontoPromocao, rotuloPromocaoItem } from '@/lib/promocaoProduto';
 import BoxPromocaoItem from '@/components/promocoes/BoxPromocaoItem';
 import SeloPromocao from '@/components/promocoes/SeloPromocao';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { itemEhMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra } from '@/lib/maoDeObra';
 
 export default function ItemOrcamento({ item, onUpdate, onRemove, readOnly = false, listasPrecos = [], produtos = [] }) {
   const [mostrarModalTecnico, setMostrarModalTecnico] = useState(false);
   const { data: ofertas } = useOfertasPromocao();
+  const { data: configs = [] } = useQuery({
+    queryKey: ['configuracoes'],
+    queryFn: () => base44.entities.Configuracao.list(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const horaTecnica = horaTecnicaDe(configs[0]);
+  const produto = item.produto_id ? produtos.find(p => p.id === item.produto_id) : null;
+  const ehMO = itemEhMaoDeObra(item, produto);
+
+  const handleTempoChange = (e) => {
+    const value = e.target.value;
+    const desconto_item = Number(item.desconto_item) || 0;
+    if (value === '') {
+      onUpdate({ ...item, tempo_horas: '', ...(horaTecnica > 0 ? { valor_unitario: 0, valor_total: 0 } : {}) });
+      return;
+    }
+    const tempo_horas = parseFloat(value) || 0;
+    if (horaTecnica > 0) {
+      const valor_unitario = calcularValorMaoDeObra(tempo_horas, horaTecnica);
+      const bruto = (item.quantidade || 0) * valor_unitario;
+      onUpdate({ ...item, tempo_horas, valor_unitario, valor_total: Math.max(0, bruto - desconto_item) });
+    } else {
+      onUpdate({ ...item, tempo_horas });
+    }
+  };
   const oferta = buscarOferta(ofertas, item);
 
   const handlePromocaoToggle = (checked) => {
@@ -76,7 +104,6 @@ export default function ItemOrcamento({ item, onUpdate, onRemove, readOnly = fal
     }
   }, []);
 
-  const produto = item.produto_id ? produtos.find(p => p.id === item.produto_id) : null;
   const listasAplicaveis = produto ? listasAplicaveisProduto(listasPrecos, produto) : [];
 
   const handleListaPrecoChange = (listaId) => {
@@ -110,6 +137,11 @@ export default function ItemOrcamento({ item, onUpdate, onRemove, readOnly = fal
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-semibold text-slate-800 truncate">{item.nome}</p>
+              {ehMO && (
+                <Badge className="bg-purple-100 text-purple-800 border-purple-300 text-xs">
+                  <Wrench className="w-3 h-3 mr-1" /> Mão de obra
+                </Badge>
+              )}
               {item.sob_encomenda && (
                 <Badge className="bg-orange-100 text-orange-800 border-orange-300 text-xs">
                   <Package className="w-3 h-3 mr-1" /> Sob encomenda
@@ -170,11 +202,29 @@ export default function ItemOrcamento({ item, onUpdate, onRemove, readOnly = fal
         {readOnly ? (
           <div className="flex items-center gap-4 flex-wrap text-sm text-slate-600">
             <span><span className="text-slate-400">Qtd:</span> {item.quantidade}</span>
+            {ehMO && item.tempo_horas > 0 && (
+              <span><span className="text-slate-400">Tempo:</span> {item.tempo_horas}h</span>
+            )}
             <span><span className="text-slate-400">Unit.:</span> R$ {item.valor_unitario?.toFixed(2)}</span>
             <span className="font-semibold text-green-700">Total: R$ {item.valor_total?.toFixed(2)}</span>
           </div>
         ) : (
         <div className="flex items-center gap-2 flex-wrap">
+        {ehMO && (
+          <div className="flex flex-col">
+            <span className="text-xs text-slate-500 mb-1">Tempo (h)</span>
+            <Input
+              type="number"
+              step="0.25"
+              min="0"
+              value={item.tempo_horas ?? ''}
+              onChange={handleTempoChange}
+              onFocus={(e) => e.target.select()}
+              className="w-24 h-10"
+              placeholder="0"
+            />
+          </div>
+        )}
         <div className="flex flex-col">
           <span className="text-xs text-slate-500 mb-1">Qtd</span>
           <Input

@@ -65,7 +65,7 @@ export default function EditarAtendimento() {
   const { data: produtos = [] } = useQuery({
     queryKey: ['produtos'],
     queryFn: async () => {
-      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 2000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'controla_estoque', 'estoque_atual', 'peca_externa', 'composicao'] });
+      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 2000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'controla_estoque', 'estoque_atual', 'peca_externa', 'composicao', 'tipo_item', 'tempo_horas', 'valor_manual', 'mao_de_obra_id'] });
       return page.items;
     },
     staleTime: 10 * 60 * 1000
@@ -329,6 +329,8 @@ export default function EditarAtendimento() {
               valor_total: Math.max(0, valorUnitario * quantidade - (Number(pv.desconto_item) || 0)),
               desconto_item: Number(pv.desconto_item) || 0,
               desconto_item_anterior: Number(pv.desconto_item_anterior) || 0,
+              tempo_horas: pv.tempo_horas ?? (produto.tipo_item === 'mao_de_obra' ? Number(produto.tempo_horas) || 0 : undefined),
+              tipo_item: pv.tipo_item || (produto.tipo_item === 'mao_de_obra' ? 'mao_de_obra' : 'peca'),
               vantagens: produto.vantagens || '',
               desvantagens: produto.desvantagens || '',
               status_aprovacao: 'pendente',

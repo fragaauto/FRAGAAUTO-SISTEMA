@@ -358,6 +358,10 @@ export default function Produtos() {
         nome: produto.nome,
         categoria: produto.categoria,
         unidade: produto.unidade || 'unidade',
+        tipo_item: produto.tipo_item || 'peca',
+        tempo_horas: produto.tempo_horas ?? '',
+        valor_manual: !!produto.valor_manual,
+        mao_de_obra_id: produto.mao_de_obra_id || '',
         valor: produto.valor,
         usar_faixa_preco: produto.usar_faixa_preco || false,
         valor_minimo: produto.valor_minimo ?? '',
@@ -386,6 +390,10 @@ export default function Produtos() {
         nome: '',
         categoria: '',
         unidade: 'unidade',
+        tipo_item: 'peca',
+        tempo_horas: '',
+        valor_manual: false,
+        mao_de_obra_id: '',
         valor: '',
     usar_faixa_preco: false,
     valor_minimo: '',
@@ -415,6 +423,10 @@ export default function Produtos() {
         nome: '',
         categoria: '',
         unidade: 'unidade',
+        tipo_item: 'peca',
+        tempo_horas: '',
+        valor_manual: false,
+        mao_de_obra_id: '',
         valor: '',
     usar_faixa_preco: false,
     valor_minimo: '',
@@ -493,8 +505,13 @@ export default function Produtos() {
       return;
     }
 
+    const ehMaoDeObraItem = formData.tipo_item === 'mao_de_obra';
     const data = {
       ...formData,
+      tipo_item: ehMaoDeObraItem ? 'mao_de_obra' : 'peca',
+      tempo_horas: ehMaoDeObraItem ? (parseFloat(formData.tempo_horas) || 0) : 0,
+      valor_manual: ehMaoDeObraItem ? !!formData.valor_manual : false,
+      mao_de_obra_id: ehMaoDeObraItem ? '' : (formData.mao_de_obra_id || ''),
       valor: formData.usar_faixa_preco ? parseFloat(formData.valor_minimo) : parseFloat(formData.valor),
       valor_minimo: formData.usar_faixa_preco ? parseFloat(formData.valor_minimo) : null,
       valor_maximo: formData.usar_faixa_preco ? parseFloat(formData.valor_maximo) : null,
@@ -1525,6 +1542,9 @@ export default function Produtos() {
                           <Badge className={getCategoriaColor(produto.categoria)}>
                             {categoriaLabel(produto.categoria)}
                           </Badge>
+                          {produto.tipo_item === 'mao_de_obra' && (
+                            <Badge className="bg-purple-100 text-purple-800 text-xs">Mão de obra</Badge>
+                          )}
                           {produto.unidade && produto.unidade !== 'unidade' && (
                             <Badge variant="outline" className="text-xs">{produto.unidade}</Badge>
                           )}

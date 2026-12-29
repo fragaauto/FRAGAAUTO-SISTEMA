@@ -26,6 +26,8 @@ import SeletorVariacao from '@/components/produtos/SeletorVariacao';
 import { calcularPrecoLista, listasAplicaveisProduto } from '@/lib/listaPrecos';
 import SeletorListaPreco from '@/components/precos/SeletorListaPreco';
 import { valorFinalAtendimento } from '@/lib/creditoCliente';
+import SugestaoMaoDeObraDialog from '@/components/atendimento/SugestaoMaoDeObraDialog';
+import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, itemEhMaoDeObra } from '@/lib/maoDeObra';
 
 export default function EditarQueixa() {
   const navigate = useNavigate();
@@ -42,6 +44,14 @@ export default function EditarQueixa() {
   const [produtoAlerta, setProdutoAlerta] = useState(null);
   const [alertaQtd, setAlertaQtd] = useState(1);
   const [produtoComVariacao, setProdutoComVariacao] = useState(null);
+  const [sugestaoMO, setSugestaoMO] = useState(null);
+
+  const { data: configs = [] } = useQuery({
+    queryKey: ['configuracoes'],
+    queryFn: () => base44.entities.Configuracao.list(),
+    staleTime: 5 * 60 * 1000
+  });
+  const horaTecnica = horaTecnicaDe(configs[0]);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -71,7 +81,7 @@ export default function EditarQueixa() {
   const { data: produtos = [] } = useQuery({
     queryKey: ['produtos'],
     queryFn: async () => {
-      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 3000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'peca_externa', 'composicao', 'fornecedores'] });
+      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 3000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'peca_externa', 'composicao', 'fornecedores', 'tipo_item', 'tempo_horas', 'valor_manual', 'mao_de_obra_id'] });
       return page.items;
     },
     staleTime: 5 * 60 * 1000
@@ -96,7 +106,9 @@ export default function EditarQueixa() {
         valor_unitario: Number(item.valor_unitario) || 0,
         observacao_item: item.observacao_item || '',
         vantagens: item.vantagens || '',
-        desvantagens: item.desvantagens || ''
+        desvantagens: item.desvantagens || '',
+        tempo_horas: item.tempo_horas ?? '',
+        tipo_item: item.tipo_item || '',
       })));
     }
   }, [atendimento]);
@@ -128,10 +140,7 @@ export default function EditarQueixa() {
       return;
     }
 
-    const precoBase = variacao
-      ? (variacao.usar_faixa_preco ? (variacao.valor_minimo ?? variacao.valor) : variacao.valor)
-      : (produto.usar_faixa_preco ? (produto.valor_minimo ?? produto.valor) : produto.valor);
-    const valorUnit = Number(precoBase) || 0;
+    const valorUnit = valorUnitarioProduto(produto, variacao, horaTecnica);
 
     const novoItem = {
       produto_id: produto.id,
@@ -147,7 +156,8 @@ export default function EditarQueixa() {
       desvantagens: produto.desvantagens || '',
       lista_preco_id: null,
       lista_preco_nome: '',
-      status_aprovacao: 'aprovado'
+      status_aprovacao: 'aprovado',
+      ...camposTempoItem(produto),
     };
 
     setItensQueixa([...itensQueixa, novoItem]);
@@ -156,6 +166,46 @@ export default function EditarQueixa() {
       setAlertaQtd(1);
       setProdutoAlerta(produto);
     }
+
+    const sugestao = montarSugestaoMaoDeObra(produto, produtos, horaTecnica);
+    if (sugestao && !itensQueixa.some(i => i.produto_id === sugestao.labor.id)) {
+      setSugestaoMO(sugestao);
+    }
+  };
+
+  const confirmarSugestaoMO = () => {
+    const labor = sugestaoMO?.labor;
+    setSugestaoMO(null);
+    if (!labor || itensQueixa.some(i => i.produto_id === labor.id)) return;
+    const valorUnit = valorUnitarioProduto(labor, null, horaTecnica);
+    setItensQueixa([...itensQueixa, {
+      produto_id: labor.id,
+      codigo_produto: labor.codigo || '',
+      nome: labor.nome,
+      quantidade: 1,
+      valor_unitario: valorUnit,
+      valor_total: valorUnit,
+      observacao_item: '',
+      variacao_id: '',
+      variacao_nome: '',
+      vantagens: labor.vantagens || '',
+      desvantagens: labor.desvantagens || '',
+      lista_preco_id: null,
+      lista_preco_nome: '',
+      status_aprovacao: 'aprovado',
+      ...camposTempoItem(labor),
+    }]);
+  };
+
+  const handleTempoItem = (index, tempo) => {
+    const novosItens = [...itensQueixa];
+    const tempoNum = tempo === '' ? '' : parseFloat(tempo) || 0;
+    const atual = { ...novosItens[index], tempo_horas: tempoNum };
+    if (horaTecnica > 0) {
+      atual.valor_unitario = calcularValorMaoDeObra(tempoNum || 0, horaTecnica);
+    }
+    novosItens[index] = atual;
+    setItensQueixa(novosItens);
   };
 
   const handleRemoveProduto = (index) => {
@@ -348,7 +398,20 @@ export default function EditarQueixa() {
                       <p className="font-medium text-slate-800">{item.nome}</p>
                       <BadgeEstoqueBaixo produto={produtos.find(p => p.id === item.produto_id)} onClick={setProdutoAlerta} />
                       
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className={`grid gap-3 ${itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                        {itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) && (
+                          <div>
+                            <Label className="text-xs">Tempo (h)</Label>
+                            <Input
+                              type="number"
+                              step="0.25"
+                              min="0"
+                              value={item.tempo_horas ?? ''}
+                              onChange={(e) => handleTempoItem(idx, e.target.value)}
+                              className="h-9"
+                            />
+                          </div>
+                        )}
                         <div>
                           <Label className="text-xs">Quantidade</Label>
                           <Input
@@ -498,6 +561,11 @@ export default function EditarQueixa() {
           if (produtoComVariacao) handleAddProduto(produtoComVariacao.id, variacao);
           setProdutoComVariacao(null);
         }}
+      />
+      <SugestaoMaoDeObraDialog
+        sugestao={sugestaoMO}
+        onConfirm={confirmarSugestaoMO}
+        onClose={() => setSugestaoMO(null)}
       />
     </ErrorBoundary>
   );

@@ -20,6 +20,9 @@ import AlertaEstoqueBaixo, { estoqueBaixo } from '@/components/atendimento/Alert
 import BadgeEstoqueBaixo from '@/components/atendimento/BadgeEstoqueBaixo';
 import { useOfertasPromocao, buscarOferta, aplicarDescontoPromocao, removerDescontoPromocao } from '@/lib/promocaoProduto';
 import BoxPromocaoItem from '@/components/promocoes/BoxPromocaoItem';
+import { useQuery } from '@tanstack/react-query';
+import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, itemEhMaoDeObra } from '@/lib/maoDeObra';
+import SugestaoMaoDeObraDialog from '@/components/atendimento/SugestaoMaoDeObraDialog';
 
 const STATUS_CONFIG = {
   ok: { icon: CheckCircle2, color: 'bg-green-500 hover:bg-green-600', textColor: 'text-green-600' },
@@ -34,6 +37,13 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
   const [uploadingFoto, setUploadingFoto] = useState(false);
   const [produtoAlerta, setProdutoAlerta] = useState(null);
   const { data: ofertas } = useOfertasPromocao();
+  const { data: configs = [] } = useQuery({
+    queryKey: ['configuracoes'],
+    queryFn: () => base44.entities.Configuracao.list(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const horaTecnica = horaTecnicaDe(configs[0]);
+  const [sugestaoMO, setSugestaoMO] = useState(null);
   const [alertaQtd, setAlertaQtd] = useState(1);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
@@ -85,12 +95,13 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
 
   const handleAddProduto = (produtoId) => {
     const produto = produtos.find(p => p.id === produtoId);
-    const valorInicial = produto ? Number(produto.valor) || 0 : 0;
+    const valorInicial = valorUnitarioProduto(produto, null, horaTecnica);
     const novoProduto = { 
       id: produtoId, 
       quantidade: 1,
       valor_customizado: valorInicial,
-      observacao: value?.comentario || ''
+      observacao: value?.comentario || '',
+      ...camposTempoItem(produto),
     };
     const novosProdutos = [...produtosVinculados, novoProduto];
     onChange({
@@ -103,6 +114,45 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
       setAlertaQtd(1);
       setProdutoAlerta(produto);
     }
+    const sugestao = montarSugestaoMaoDeObra(produto, produtos, horaTecnica);
+    if (sugestao && !novosProdutos.some(p => p.id === sugestao.labor.id)) {
+      setSugestaoMO(sugestao);
+    }
+  };
+
+  const confirmarSugestaoMO = () => {
+    const labor = sugestaoMO?.labor;
+    setSugestaoMO(null);
+    if (!labor || produtosVinculados.some(p => p.id === labor.id)) return;
+    const novoProduto = {
+      id: labor.id,
+      quantidade: 1,
+      valor_customizado: valorUnitarioProduto(labor, null, horaTecnica),
+      observacao: value?.comentario || '',
+      ...camposTempoItem(labor),
+    };
+    onChange({
+      ...value,
+      item: item.item,
+      categoria: item.categoria,
+      produtos: [...produtosVinculados, novoProduto]
+    });
+  };
+
+  const handleProdutoTempo = (index, tempo) => {
+    const novosProdutos = [...produtosVinculados];
+    const tempoNum = tempo === '' ? '' : parseFloat(tempo) || 0;
+    const atual = { ...novosProdutos[index], tempo_horas: tempoNum };
+    if (horaTecnica > 0) {
+      atual.valor_customizado = calcularValorMaoDeObra(tempoNum || 0, horaTecnica);
+    }
+    novosProdutos[index] = atual;
+    onChange({
+      ...value,
+      item: item.item,
+      categoria: item.categoria,
+      produtos: novosProdutos
+    });
   };
 
   const handleRemoveProduto = (index) => {
@@ -370,7 +420,22 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
                               </span>
                             )}
                             
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className={`grid gap-2 ${itemEhMaoDeObra(pv, produto) ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                              {itemEhMaoDeObra(pv, produto) && (
+                                <div>
+                                  <Label className="text-xs text-slate-600">Tempo (h)</Label>
+                                  <input
+                                    type="number"
+                                    step="0.25"
+                                    min="0"
+                                    value={pv.tempo_horas ?? ''}
+                                    onChange={(e) => handleProdutoTempo(idx, e.target.value)}
+                                    onFocus={(e) => e.target.select()}
+                                    placeholder="0"
+                                    className="w-full h-9 px-2 border rounded text-sm"
+                                  />
+                                </div>
+                              )}
                               <div>
                                 <Label className="text-xs text-slate-600">Quantidade</Label>
                                 <input
@@ -509,6 +574,11 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
         quantidade={alertaQtd}
         open={!!produtoAlerta}
         onClose={() => setProdutoAlerta(null)}
+      />
+      <SugestaoMaoDeObraDialog
+        sugestao={sugestaoMO}
+        onConfirm={confirmarSugestaoMO}
+        onClose={() => setSugestaoMO(null)}
       />
     </div>
   );

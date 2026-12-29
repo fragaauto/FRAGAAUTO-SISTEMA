@@ -24,6 +24,8 @@ import {
   removerDescontoPromocao,
   rotuloPromocaoItem,
 } from '@/lib/promocaoProduto';
+import SugestaoMaoDeObraDialog from '@/components/atendimento/SugestaoMaoDeObraDialog';
+import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, itemEhMaoDeObra } from '@/lib/maoDeObra';
 
 export default function AdicionarItemOrcamento({ atendimento, produtos, user, onSave, isLoading }) {
   const { unidadeAtual } = useUnidade();
@@ -40,6 +42,13 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
   const [produtoAlerta, setProdutoAlerta] = useState(null);
   const [alertaQtd, setAlertaQtd] = useState(1);
   const [produtoComVariacao, setProdutoComVariacao] = useState(null);
+  const [sugestaoMO, setSugestaoMO] = useState(null);
+  const { data: configs = [] } = useQuery({
+    queryKey: ['configuracoes'],
+    queryFn: () => base44.entities.Configuracao.list(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const horaTecnica = horaTecnicaDe(configs[0]);
 
   const pagamentoLancado = !!atendimento?.status_pagamento;
 
@@ -62,10 +71,7 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
   const finalizarAdicao = (produto, variacao) => {
     const jaExiste = itensLocais.some(i => i.produto_id === produto.id && i.variacao_id === (variacao?.id || null));
     if (jaExiste) { toast.error('Produto já adicionado'); return; }
-    const precoBase = variacao
-      ? (variacao.usar_faixa_preco ? (variacao.valor_minimo ?? variacao.valor) : variacao.valor)
-      : (produto.usar_faixa_preco ? (produto.valor_minimo ?? produto.valor) : produto.valor);
-    const valorUnit = Number(precoBase) || 0;
+    const valorUnit = valorUnitarioProduto(produto, variacao, horaTecnica);
     setItensLocais(prev => [...prev, {
       produto_id: produto.id,
       codigo_produto: produto.codigo || '',
@@ -83,11 +89,17 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
       lista_preco_id: null,
       lista_preco_nome: '',
       origem: 'manual',
+      ...camposTempoItem(produto),
     }]);
     setSearch('');
     if (estoqueBaixo(produto)) {
       setAlertaQtd(1);
       setProdutoAlerta(produto);
+    }
+    const sugestao = montarSugestaoMaoDeObra(produto, produtos, horaTecnica);
+    if (sugestao) {
+      const idsExistentes = [...itensLocais.map(i => i.produto_id), ...itensOrcamentoExistentes.map(i => i.produto_id)];
+      if (!idsExistentes.includes(sugestao.labor.id)) setSugestaoMO(sugestao);
     }
   };
 
@@ -110,6 +122,15 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
   const atualizarItem = (idx, field, val) => {
     setItensLocais(prev => {
       const novo = [...prev];
+      if (field === 'tempo_horas') {
+        const tempo = val === '' ? '' : parseFloat(val) || 0;
+        novo[idx] = { ...novo[idx], tempo_horas: tempo };
+        if (horaTecnica > 0) {
+          novo[idx].valor_unitario = calcularValorMaoDeObra(tempo || 0, horaTecnica);
+          novo[idx].valor_total = Math.max(0, (novo[idx].quantidade || 1) * novo[idx].valor_unitario - (Number(novo[idx].desconto_item) || 0));
+        }
+        return novo;
+      }
       if (field === 'quantidade') val = Math.max(1, parseInt(val) || 1);
       if (field === 'valor_unitario') val = parseFloat(val) || 0;
       novo[idx] = { ...novo[idx], [field]: val };
@@ -272,7 +293,15 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
                       <Trash2 className="w-3 h-3" />
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className={`grid gap-2 ${itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                    {itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) && (
+                      <div>
+                        <Label className="text-xs">Tempo (h)</Label>
+                        <Input type="number" step="0.25" min="0" value={item.tempo_horas ?? ''}
+                          onChange={e => atualizarItem(idx, 'tempo_horas', e.target.value)}
+                          className="h-8 text-sm" />
+                      </div>
+                    )}
                     <div>
                       <Label className="text-xs">Qtd</Label>
                       <Input type="number" min="1" value={item.quantidade}
@@ -358,6 +387,15 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
           finalizarAdicao(produtoComVariacao, variacao);
           setProdutoComVariacao(null);
         }}
+      />
+      <SugestaoMaoDeObraDialog
+        sugestao={sugestaoMO}
+        onConfirm={() => {
+          const labor = sugestaoMO?.labor;
+          setSugestaoMO(null);
+          if (labor) finalizarAdicao(labor, null);
+        }}
+        onClose={() => setSugestaoMO(null)}
       />
     </Card>
   );

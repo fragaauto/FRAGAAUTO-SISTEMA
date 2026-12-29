@@ -51,6 +51,8 @@ import ChecklistAssistente from '../components/checklist/ChecklistAssistente';
 import RetornoServicoCard from '../components/atendimento/RetornoServicoCard';
 import ExecucaoEncomendaCard from '../components/atendimento/ExecucaoEncomendaCard';
 import SeletorVariacao from '../components/produtos/SeletorVariacao';
+import SugestaoMaoDeObraDialog from '../components/atendimento/SugestaoMaoDeObraDialog';
+import { valorUnitarioProduto, camposTempoItem, montarSugestaoMaoDeObra, horaTecnicaDe, nomePareceMaoDeObra, TIPO_MAO_DE_OBRA, TIPO_PECA } from '@/lib/maoDeObra';
 import { useUnidade } from '@/lib/UnidadeContext';
 
 export default function NovoAtendimento() {
@@ -72,6 +74,7 @@ export default function NovoAtendimento() {
   const [showSugestoes, setShowSugestoes] = useState(false);
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
   const [produtoComVariacao, setProdutoComVariacao] = useState(null);
+  const [sugestaoMO, setSugestaoMO] = useState(null);
   const nomeInputRef = useRef(null);
   
   const [formData, setFormData] = useState({
@@ -112,7 +115,7 @@ export default function NovoAtendimento() {
   const { data: produtos = [] } = useQuery({
     queryKey: ['produtos'],
     queryFn: async () => {
-      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 2000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'peca_externa', 'composicao', 'fornecedores'] });
+      const page = await base44.entities.Produto.filter({ ativo: true }, { limit: 2000, fields: ['codigo', 'nome', 'categoria', 'descricao', 'modelos_compativeis', 'valor', 'usar_faixa_preco', 'valor_minimo', 'valor_maximo', 'variacoes', 'peca_externa', 'composicao', 'fornecedores', 'tipo_item', 'tempo_horas', 'valor_manual', 'mao_de_obra_id'] });
       return page.items;
     },
     staleTime: 10 * 60 * 1000
@@ -256,6 +259,8 @@ export default function NovoAtendimento() {
               valor_total: Math.max(0, valorUnitario * pv.quantidade - (Number(pv.desconto_item) || 0)),
               desconto_item: Number(pv.desconto_item) || 0,
               desconto_item_anterior: Number(pv.desconto_item_anterior) || 0,
+              tempo_horas: pv.tempo_horas ?? (produto.tipo_item === 'mao_de_obra' ? Number(produto.tempo_horas) || 0 : undefined),
+              tipo_item: pv.tipo_item || (produto.tipo_item === 'mao_de_obra' ? 'mao_de_obra' : 'peca'),
               vantagens: produto.vantagens || '',
               desvantagens: produto.desvantagens || '',
               status_aprovacao: 'pendente',
@@ -418,16 +423,20 @@ export default function NovoAtendimento() {
           checklistItem.produtos_padrao.includes(p.id)
         );
         
-        const novosItens = produtosParaAdicionar.map(produto => ({
-          produto_id: produto.id,
-          nome: produto.nome,
-          quantidade: 1,
-          valor_unitario: produto.valor,
-          valor_total: produto.valor,
-          vantagens: produto.vantagens || '',
-          desvantagens: produto.desvantagens || '',
-          status_aprovacao: 'pendente'
-        }));
+        const novosItens = produtosParaAdicionar.map(produto => {
+          const valor = valorUnitarioProduto(produto, null, horaTecnicaDe(config));
+          return {
+            produto_id: produto.id,
+            nome: produto.nome,
+            quantidade: 1,
+            valor_unitario: valor,
+            valor_total: valor,
+            vantagens: produto.vantagens || '',
+            desvantagens: produto.desvantagens || '',
+            status_aprovacao: 'pendente',
+            ...camposTempoItem(produto),
+          };
+        });
 
         setFormData(prev => ({
           ...prev,
@@ -460,10 +469,7 @@ export default function NovoAtendimento() {
       return;
     }
 
-    const precoBase = variacao
-      ? (variacao.usar_faixa_preco ? (variacao.valor_minimo ?? variacao.valor) : variacao.valor)
-      : (produto.usar_faixa_preco ? (produto.valor_minimo ?? produto.valor) : produto.valor);
-    const valorUnit = Number(precoBase) || 0;
+    const valorUnit = valorUnitarioProduto(produto, variacao, horaTecnicaDe(config));
 
     const newItem = {
       produto_id: produto.id,
@@ -477,7 +483,8 @@ export default function NovoAtendimento() {
       observacao_item: variacao?.descricao || '',
       variacao_id: variacao?.id || '',
       variacao_nome: variacao?.nome || '',
-      status_aprovacao: activeTab === 'queixa' ? 'aprovado' : 'pendente'
+      status_aprovacao: activeTab === 'queixa' ? 'aprovado' : 'pendente',
+      ...camposTempoItem(produto),
     };
     
     if (activeTab === 'queixa') {
@@ -493,6 +500,16 @@ export default function NovoAtendimento() {
     }
     setShowProdutoModal(false);
     toast.success(variacao ? `Variação "${variacao.nome}" adicionada` : 'Produto adicionado ao orçamento');
+
+    const sugestao = montarSugestaoMaoDeObra(produto, produtos, horaTecnicaDe(config));
+    if (sugestao) {
+      const idsExistentes = [
+        ...formData.itens_queixa.map(i => i.produto_id),
+        ...formData.itens_orcamento.map(i => i.produto_id),
+        ...Object.values(formData.checklist).flatMap(d => (d.produtos || []).map(p => p.id)),
+      ];
+      if (!idsExistentes.includes(sugestao.labor.id)) setSugestaoMO(sugestao);
+    }
   };
 
   const handleUpdateItem = (index, updatedItem) => {
@@ -623,6 +640,7 @@ export default function NovoAtendimento() {
       setShowCadastroProduto(false);
       
       // Adicionar ao orçamento automaticamente
+      const ehMO = nomePareceMaoDeObra(result.nome);
       const newItem = {
         produto_id: result.id,
         codigo_produto: result.codigo || '',
@@ -632,7 +650,9 @@ export default function NovoAtendimento() {
         valor_total: result.valor,
         vantagens: result.vantagens || '',
         desvantagens: result.desvantagens || '',
-        status_aprovacao: activeTab === 'queixa' ? 'aprovado' : 'pendente'
+        status_aprovacao: activeTab === 'queixa' ? 'aprovado' : 'pendente',
+        tipo_item: ehMO ? TIPO_MAO_DE_OBRA : TIPO_PECA,
+        ...(ehMO ? { tempo_horas: 0 } : {}),
         };
 
         if (activeTab === 'queixa') {
@@ -1527,6 +1547,16 @@ export default function NovoAtendimento() {
         onClose={() => setShowCadastroProduto(false)}
         onSave={handleCadastrarProduto}
         isLoading={cadastrandoProduto}
+      />
+
+      <SugestaoMaoDeObraDialog
+        sugestao={sugestaoMO}
+        onConfirm={() => {
+          const labor = sugestaoMO?.labor;
+          setSugestaoMO(null);
+          if (labor) handleAddProduto(labor);
+        }}
+        onClose={() => setSugestaoMO(null)}
       />
 
       {showBuscarCliente && (

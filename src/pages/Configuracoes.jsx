@@ -37,6 +37,7 @@ const DEFAULT_FORM = {
   site: '',
   instagram: '',
   whatsapp_atendimento: '',
+  valor_hora_tecnica: 0,
   mensagem_link_cliente: '',
   mensagem_remarketing: '',
   termos_assinatura_os: '',

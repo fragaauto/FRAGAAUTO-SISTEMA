@@ -5,7 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, ImagePlus, X, Loader2 } from 'lucide-react';
+import { Plus, Trash2, ImagePlus, X, Loader2, Package, Wrench } from 'lucide-react';
+import { TIPO_PECA, TIPO_MAO_DE_OBRA, nomePareceMaoDeObra, horaTecnicaDe, calcularValorMaoDeObra, ehMaoDeObra } from '@/lib/maoDeObra';
 import SeletorComponenteKit from '@/components/produtos/SeletorComponenteKit';
 import VariacoesProduto from '@/components/produtos/VariacoesProduto';
 import { useQuery } from '@tanstack/react-query';
@@ -44,6 +45,18 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
     },
     staleTime: 5 * 60 * 1000
   });
+
+  const { data: configs = [] } = useQuery({
+    queryKey: ['configuracoes'],
+    queryFn: () => base44.entities.Configuracao.list(),
+    staleTime: 5 * 60 * 1000
+  });
+  const horaTecnica = horaTecnicaDe(configs[0]);
+  const ehMO = ehMaoDeObra(formData);
+  const produtosMaoDeObra = useMemo(
+    () => (produtosLista || []).filter(p => ehMaoDeObra(p) && p.id !== formData.id && p.ativo !== false),
+    [produtosLista, formData.id]
+  );
 
   const categoriasExistentes = useMemo(() => {
     const set = new Set(CATEGORIAS.map(c => c.label));
@@ -140,6 +153,25 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
   return (
     <div className="space-y-4 py-4">
       <div>
+        <Label>Tipo do Item *</Label>
+        <div className="flex gap-2 mt-1">
+          <button
+            type="button"
+            onClick={() => setFormData({ ...formData, tipo_item: TIPO_PECA })}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border-2 text-sm font-medium transition-all ${!ehMO ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-500'}`}
+          >
+            <Package className="w-4 h-4" />Peça
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData({ ...formData, tipo_item: TIPO_MAO_DE_OBRA, usar_faixa_preco: false })}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border-2 text-sm font-medium transition-all ${ehMO ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-slate-200 text-slate-500'}`}
+          >
+            <Wrench className="w-4 h-4" />Mão de Obra
+          </button>
+        </div>
+      </div>
+      <div>
         <Label>Código *</Label>
         <Input
           value={formData.codigo}
@@ -153,7 +185,9 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
         <Input
           value={formData.nome}
           onChange={(e) => {
-            setFormData({ ...formData, nome: e.target.value });
+            const nome = e.target.value;
+            const detectouMO = nomePareceMaoDeObra(nome) && !ehMO;
+            setFormData({ ...formData, nome, ...(detectouMO ? { tipo_item: TIPO_MAO_DE_OBRA, usar_faixa_preco: false } : {}) });
             clearTimeout(window.detectModelosTimeout);
             window.detectModelosTimeout = setTimeout(atualizarModelosDetectados, 800);
           }}
@@ -196,6 +230,46 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
           </SelectContent>
         </Select>
       </div>
+      {ehMO ? (
+        <div className="space-y-3 p-4 bg-purple-50 border border-purple-200 rounded-lg">
+          <p className="text-xs font-semibold text-purple-800">Mão de Obra</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Tempo (horas) *</Label>
+              <Input
+                type="number"
+                step="0.25"
+                min="0"
+                value={formData.tempo_horas ?? ''}
+                onChange={(e) => {
+                  const tempo = e.target.value === '' ? '' : parseFloat(e.target.value);
+                  const valor = horaTecnica > 0 && tempo !== '' ? calcularValorMaoDeObra(tempo, horaTecnica) : formData.valor;
+                  setFormData({ ...formData, tempo_horas: tempo, valor, valor_manual: false });
+                }}
+                placeholder="Ex: 1.5"
+                className="h-12"
+              />
+            </div>
+            <div>
+              <Label>Valor da mão de obra (R$) *</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.valor}
+                onChange={(e) => setFormData({ ...formData, valor: e.target.value, valor_manual: true })}
+                placeholder="0.00"
+                className="h-12"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-purple-700">
+            {horaTecnica > 0
+              ? `Valor calculado: tempo × hora técnica (R$ ${horaTecnica.toFixed(2)}/h). Você pode digitar o valor manualmente.`
+              : 'Configure o valor da hora técnica em Configurações para o cálculo automático. Você pode digitar o valor manualmente.'}
+          </p>
+        </div>
+      ) : (
       <div className="space-y-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
         <div className="flex items-center gap-3">
           <Checkbox
@@ -249,6 +323,31 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
           </div>
         )}
       </div>
+      )}
+      {!ehMO && (
+        <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
+          <Label>Mão de obra vinculada (sugerida ao lançar a peça)</Label>
+          <Select
+            value={formData.mao_de_obra_id || 'nenhuma'}
+            onValueChange={(value) => setFormData({ ...formData, mao_de_obra_id: value === 'nenhuma' ? '' : value })}
+          >
+            <SelectTrigger className="h-11 mt-1">
+              <SelectValue placeholder="Nenhuma" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="nenhuma">Nenhuma</SelectItem>
+              {produtosMaoDeObra.map(p => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.codigo ? `${p.codigo} - ` : ''}{p.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-slate-500 mt-1">
+            Ao incluir esta peça em uma queixa, orçamento ou checklist, o sistema sugere incluir esta mão de obra.
+          </p>
+        </div>
+      )}
       <div className="flex items-center gap-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
         <Checkbox
           id="peca-externa"
