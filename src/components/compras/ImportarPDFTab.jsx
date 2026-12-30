@@ -231,13 +231,17 @@ export default function ImportarPDFTab() {
     setNomeArquivo(link);
     setProgresso('Baixando o documento do link...');
     try {
-      const resp = await fetch(normalizarLinkDocumento(link));
-      if (!resp.ok) throw new Error(`falha ao baixar (${resp.status})`);
-      const blob = await resp.blob();
+      const resp = await base44.functions.invoke('baixarDocumentoLink', { url: normalizarLinkDocumento(link) });
+      const data = resp?.data || {};
+      if (!data.base64) throw new Error(data.error || 'Não foi possível baixar o arquivo pelo link.');
+      const bin = atob(data.base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: data.content_type || 'application/octet-stream' });
       const nome = decodeURIComponent((link.split('?')[0].split('/').pop()) || 'documento');
       await lerLocalmente(blob, nome);
-    } catch {
-      toast.error('Não foi possível baixar o link diretamente. Baixe o arquivo e use o botão de selecionar arquivo.');
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.message || 'Não foi possível baixar o link.');
       setProgresso('');
       setLendo(false);
     }
