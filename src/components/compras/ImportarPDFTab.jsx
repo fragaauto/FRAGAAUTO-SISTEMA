@@ -17,6 +17,7 @@ import {
   mesclarFornecedorProduto,
 } from '@/lib/produtoSearch';
 import { registrarAvisoPreco } from '@/lib/avisoPreco';
+import { textoDoPdf, textoDaImagem, extrairNotaDoTexto } from '@/lib/leituraNotaLocal';
 
 const num = (v) => {
   const n = parseFloat(String(v ?? '').replace(',', '.'));
@@ -56,6 +57,8 @@ export default function ImportarPDFTab() {
   const [itens, setItens] = useState([]);
   const [nomeArquivo, setNomeArquivo] = useState('');
   const [linkDoc, setLinkDoc] = useState('');
+  const [usarIA, setUsarIA] = useState(false);
+  const [progresso, setProgresso] = useState('');
   const [concluido, setConcluido] = useState(false);
   const [novosProdutos, setNovosProdutos] = useState([]);
   const [novoProdutoIdx, setNovoProdutoIdx] = useState(null);
@@ -91,12 +94,32 @@ export default function ImportarPDFTab() {
     return u;
   };
 
-  const lerDocumento = async (fileUrl, nome) => {
+  const prepararLeitura = () => {
     setLendo(true);
     setConcluido(false);
     setNota(null);
     setItens([]);
     setNovosProdutos([]);
+  };
+
+  const montarItens = (lista, nomeFornecedor) =>
+    lista.map((item, i) => {
+      const match = encontrarProdutoPorItem(produtos, { ...item, fornecedor: nomeFornecedor });
+      return {
+        key: `item-${i}`,
+        codigo: item.codigo || '',
+        descricao: item.descricao || item.nome || 'Produto sem descrição',
+        quantidade: item.quantidade || 1,
+        custo_unitario: item.valor_unitario || (item.valor_total ? num(item.valor_total) / (item.quantidade || 1) : 0),
+        produto_id: match?.id || null,
+        preco_venda: match ? match.valor ?? '' : '',
+        ignorar: false,
+      };
+    });
+
+  // Leitura com IA (consome créditos de integração)
+  const lerDocumento = async (fileUrl, nome) => {
+    prepararLeitura();
     setNomeArquivo(nome || '');
     try {
       const dados = await base44.integrations.Core.InvokeLLM({
@@ -118,28 +141,13 @@ export default function ImportarPDFTab() {
         return;
       }
 
+      const nomeFornecedor = dados.fornecedor || '';
       setNota({
         fornecedor: dados.fornecedor || 'Fornecedor não identificado',
         numero_nota: dados.numero_nota || '',
         data_nota: dados.data_nota || '',
       });
-
-      const nomeFornecedor = dados.fornecedor || '';
-      setItens(
-        lista.map((item, i) => {
-          const match = encontrarProdutoPorItem(produtos, { ...item, fornecedor: nomeFornecedor });
-          return {
-            key: `item-${i}`,
-            codigo: item.codigo || '',
-            descricao: item.descricao || item.nome || 'Produto sem descrição',
-            quantidade: item.quantidade || 1,
-            custo_unitario: item.valor_unitario || (item.valor_total ? num(item.valor_total) / (item.quantidade || 1) : 0),
-            produto_id: match?.id || null,
-            preco_venda: match ? match.valor ?? '' : '',
-            ignorar: false,
-          };
-        })
-      );
+      setItens(montarItens(lista, nomeFornecedor));
       toast.success(`Nota lida: ${lista.length} item(ns) encontrados.`);
     } catch (err) {
       toast.error('Não foi possível ler o documento: ' + err.message);
@@ -149,20 +157,62 @@ export default function ImportarPDFTab() {
     setLendo(false);
   };
 
+  // Leitura local no navegador: PDF por extração de texto e foto/scan por OCR. Não gasta créditos de integração.
+  const lerLocalmente = async (arquivoOuBlob, nome) => {
+    prepararLeitura();
+    setNomeArquivo(nome || '');
+    setProgresso('Lendo o documento...');
+    try {
+      const cabecalho = new Uint8Array(await arquivoOuBlob.slice(0, 4).arrayBuffer());
+      const ehPdf = cabecalho[0] === 0x25 && cabecalho[1] === 0x50 && cabecalho[2] === 0x44 && cabecalho[3] === 0x46;
+      const texto = ehPdf
+        ? await textoDoPdf(arquivoOuBlob)
+        : await textoDaImagem(arquivoOuBlob, (p) => setProgresso(`Lendo a imagem... ${Math.round(p * 100)}%`));
+      setProgresso('');
+      const { itens: lidos, fornecedor, numero_nota, data_nota } = extrairNotaDoTexto(texto);
+      if (lidos.length === 0) {
+        toast.error('Não encontrei produtos automaticamente neste documento. Tente outro arquivo ou ative a leitura com IA.');
+        setNota(null);
+        setItens([]);
+      } else {
+        setNota({
+          fornecedor: fornecedor || 'Fornecedor não identificado',
+          numero_nota,
+          data_nota,
+        });
+        setItens(montarItens(lidos, fornecedor || ''));
+        toast.success(`Nota lida: ${lidos.length} item(ns) encontrados.`);
+      }
+    } catch (err) {
+      toast.error('Não foi possível ler o documento: ' + err.message);
+      setNota(null);
+      setItens([]);
+    }
+    setProgresso('');
+    setLendo(false);
+  };
+
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      toast.error('Selecione o PDF da nota de compra');
+    const ehPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+    const ehImagem = (file.type || '').startsWith('image/');
+    if (!ehPdf && !ehImagem) {
+      toast.error('Selecione o PDF ou a foto da nota de compra');
       return;
     }
-    setLendo(true);
+    if (!usarIA) {
+      await lerLocalmente(file, file.name);
+      return;
+    }
+    prepararLeitura();
+    setNomeArquivo(file.name);
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
       const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 900 });
       await lerDocumento(signed_url, file.name);
     } catch (err) {
-      toast.error('Não foi possível ler o PDF: ' + err.message);
+      toast.error('Não foi possível ler o documento: ' + err.message);
       setLendo(false);
     }
   };
@@ -173,7 +223,24 @@ export default function ImportarPDFTab() {
       toast.error('Cole um link válido do documento (começando com http)');
       return;
     }
-    await lerDocumento(normalizarLinkDocumento(link), link);
+    if (usarIA) {
+      await lerDocumento(normalizarLinkDocumento(link), link);
+      return;
+    }
+    prepararLeitura();
+    setNomeArquivo(link);
+    setProgresso('Baixando o documento do link...');
+    try {
+      const resp = await fetch(normalizarLinkDocumento(link));
+      if (!resp.ok) throw new Error(`falha ao baixar (${resp.status})`);
+      const blob = await resp.blob();
+      const nome = decodeURIComponent((link.split('?')[0].split('/').pop()) || 'documento');
+      await lerLocalmente(blob, nome);
+    } catch {
+      toast.error('Não foi possível baixar o link diretamente. Baixe o arquivo e use o botão de selecionar arquivo.');
+      setProgresso('');
+      setLendo(false);
+    }
   };
 
   const atualizarItem = (idx, campo, valor) => {
@@ -352,7 +419,7 @@ export default function ImportarPDFTab() {
           {lendo ? (
             <>
               <Loader2 className="w-10 h-10 text-blue-500 mx-auto mb-2 animate-spin" />
-              <p className="font-semibold text-slate-700">Lendo a nota...</p>
+              <p className="font-semibold text-slate-700">{progresso || 'Lendo a nota...'}</p>
               <p className="text-sm text-slate-500">Identificando descrições, códigos, quantidades e custos</p>
             </>
           ) : (
@@ -362,10 +429,10 @@ export default function ImportarPDFTab() {
               <p className="text-sm text-slate-500 mb-4">
                 Envie o PDF da nota do fornecedor ou cole o link do documento/foto. O sistema lê os produtos, relaciona com o cadastro e dá entrada no estoque.
               </p>
-              <input ref={fileRef} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" id="pdf-compra-upload" />
+              <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/*" onChange={handleFile} className="hidden" id="pdf-compra-upload" />
               <div className="flex gap-2 justify-center flex-wrap">
                 <Button onClick={() => fileRef.current?.click()} className="bg-blue-600 hover:bg-blue-700">
-                  <FileText className="w-4 h-4 mr-2" /> Selecionar PDF
+                  <FileText className="w-4 h-4 mr-2" /> Selecionar arquivo (PDF ou foto)
                 </Button>
                 {(nota || nomeArquivo) && (
                   <Button variant="outline" onClick={limpar}>
@@ -373,6 +440,15 @@ export default function ImportarPDFTab() {
                   </Button>
                 )}
               </div>
+              <label className="inline-flex items-center gap-2 text-xs text-slate-500 mt-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={usarIA}
+                  onChange={(e) => setUsarIA(e.target.checked)}
+                  className="w-3.5 h-3.5 accent-blue-600"
+                />
+                Usar leitura com IA (consome créditos de integração). Sem marcar, a leitura é feita no próprio navegador, sem gastar créditos.
+              </label>
               <div className="mt-4 max-w-xl mx-auto text-left">
                 <Label className="text-xs text-slate-600">Ou cole o link do documento (PDF ou foto/scan da nota)</Label>
                 <div className="flex gap-2 mt-1">
@@ -387,7 +463,7 @@ export default function ImportarPDFTab() {
                   </Button>
                 </div>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  O link evita o gasto de crédito do upload. A leitura do documento pela IA ainda consome créditos de integração.
+                  A leitura local no navegador não gasta créditos. A leitura com IA só acontece se a caixa acima estiver marcada.
                 </p>
               </div>
               {nomeArquivo && <p className="text-xs text-slate-400 mt-3 break-all">{nomeArquivo}</p>}
