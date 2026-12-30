@@ -79,6 +79,18 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
   }, [produtosLista, categoriasCadastradas]);
 
   const [uploadingFoto, setUploadingFoto] = useState(false);
+  const [linkFoto, setLinkFoto] = useState('');
+
+  const adicionarFotoPorLink = () => {
+    const url = linkFoto.trim();
+    if (!/^https?:\/\//i.test(url)) {
+      toast.error('Cole um link de imagem válido (começando com http)');
+      return;
+    }
+    setFormData({ ...formData, fotos: [...(formData.fotos || []), { url, descricao: '', data_upload: new Date().toISOString(), usuario: 'Sistema' }] });
+    setLinkFoto('');
+    toast.success('Foto adicionada pelo link');
+  };
 
   const handleUploadFoto = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -400,6 +412,18 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
             </Button>
           </div>
         </div>
+        <div className="flex gap-2">
+          <Input
+            value={linkFoto}
+            onChange={(e) => setLinkFoto(e.target.value)}
+            placeholder="Ou cole o link da imagem (https://...)"
+            className="h-9 text-sm"
+          />
+          <Button type="button" size="sm" variant="outline" onClick={adicionarFotoPorLink} className="shrink-0">
+            Adicionar link
+          </Button>
+        </div>
+        <p className="text-[11px] text-slate-500">O link não gasta créditos de upload. As fotos enviadas pelo botão "Adicionar fotos" gastam créditos de integração.</p>
         {(formData.fotos?.length > 0) ? (
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {formData.fotos.map((foto, idx) => (

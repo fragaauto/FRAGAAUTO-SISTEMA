@@ -19,7 +19,7 @@ import ImportarPDFTab from '../components/compras/ImportarPDFTab';
 const TABS = [
   { id: 'listas', label: '📋 Listas de Compras' },
   { id: 'xml', label: '📄 Importar NF-e (XML)' },
-  { id: 'pdf', label: '🧾 Entrada por PDF' },
+  { id: 'pdf', label: '🧾 Entrada por PDF/Foto' },
   { id: 'historico', label: '📦 Histórico de Compras' },
   { id: 'estoque', label: '⚠️ Estoque Baixo' },
 ];

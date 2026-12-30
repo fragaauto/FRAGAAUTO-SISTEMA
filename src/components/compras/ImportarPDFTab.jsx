@@ -55,6 +55,7 @@ export default function ImportarPDFTab() {
   const [nota, setNota] = useState(null);
   const [itens, setItens] = useState([]);
   const [nomeArquivo, setNomeArquivo] = useState('');
+  const [linkDoc, setLinkDoc] = useState('');
   const [concluido, setConcluido] = useState(false);
   const [novosProdutos, setNovosProdutos] = useState([]);
   const [novoProdutoIdx, setNovoProdutoIdx] = useState(null);
@@ -81,37 +82,38 @@ export default function ImportarPDFTab() {
   const produtosCompleto = useMemo(() => [...produtos, ...novosProdutos], [produtos, novosProdutos]);
   const fornecedorCadastro = encontrarFornecedorPorNome(fornecedores, nota?.fornecedor);
 
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      toast.error('Selecione o PDF da nota de compra');
-      return;
-    }
+  // Converte links comuns de compartilhamento em links diretos de download
+  const normalizarLinkDocumento = (url) => {
+    const u = String(url || '').trim();
+    const drive = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*id=)([\w-]+)/);
+    if (drive) return `https://drive.google.com/uc?export=download&id=${drive[1]}`;
+    if (/dropbox\.com/.test(u)) return u.replace(/([?&])dl=0/, '$1dl=1');
+    return u;
+  };
+
+  const lerDocumento = async (fileUrl, nome) => {
     setLendo(true);
     setConcluido(false);
     setNota(null);
     setItens([]);
     setNovosProdutos([]);
-    setNomeArquivo(file.name);
+    setNomeArquivo(nome || '');
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 900 });
       const dados = await base44.integrations.Core.InvokeLLM({
         prompt:
-          'Este PDF é uma nota/pedido de compra de peças de uma loja de autopeças (pode ser um documento não fiscal, orçamento ou romaneio de fornecedor). ' +
+          'Este documento é uma nota/pedido de compra de peças de uma loja de autopeças (pode ser um documento não fiscal, orçamento, romaneio de fornecedor ou a foto/scan da lista). ' +
           'Leia o documento e extraia TODOS os itens de produto comprados, com o código do produto exatamente como aparece no documento, ' +
           'a descrição completa, a quantidade, o valor unitário e o valor total de cada linha. ' +
           'Extraia também o nome do fornecedor, o número do documento e a data. ' +
           'Ignore linhas de frete, impostos, descontos, totais e observações — apenas produtos. ' +
           'Quando algum valor numérico não existir no documento, use 0.',
-        file_urls: [signed_url],
+        file_urls: [fileUrl],
         response_json_schema: SCHEMA,
       });
 
       const lista = Array.isArray(dados?.itens) ? dados.itens : [];
       if (lista.length === 0) {
-        toast.error('Não encontrei produtos nesta nota. Tente outro arquivo.');
+        toast.error('Não encontrei produtos neste documento. Tente outro arquivo.');
         setLendo(false);
         return;
       }
@@ -140,11 +142,38 @@ export default function ImportarPDFTab() {
       );
       toast.success(`Nota lida: ${lista.length} item(ns) encontrados.`);
     } catch (err) {
-      toast.error('Não foi possível ler o PDF: ' + err.message);
+      toast.error('Não foi possível ler o documento: ' + err.message);
       setNota(null);
       setItens([]);
     }
     setLendo(false);
+  };
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      toast.error('Selecione o PDF da nota de compra');
+      return;
+    }
+    setLendo(true);
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 900 });
+      await lerDocumento(signed_url, file.name);
+    } catch (err) {
+      toast.error('Não foi possível ler o PDF: ' + err.message);
+      setLendo(false);
+    }
+  };
+
+  const handleLink = async () => {
+    const link = linkDoc.trim();
+    if (!/^https?:\/\//i.test(link)) {
+      toast.error('Cole um link válido do documento (começando com http)');
+      return;
+    }
+    await lerDocumento(normalizarLinkDocumento(link), link);
   };
 
   const atualizarItem = (idx, campo, valor) => {
@@ -290,6 +319,7 @@ export default function ImportarPDFTab() {
       setNovosProdutos([]);
       setNota(null);
       setNomeArquivo('');
+      setLinkDoc('');
       if (fileRef.current) fileRef.current.value = '';
       qc.invalidateQueries({ queryKey: ['produtos-estoque'] });
       qc.invalidateQueries({ queryKey: ['produtos'] });
@@ -310,6 +340,7 @@ export default function ImportarPDFTab() {
     setNovosProdutos([]);
     setConcluido(false);
     setNomeArquivo('');
+    setLinkDoc('');
     if (fileRef.current) fileRef.current.value = '';
   };
 
@@ -327,9 +358,9 @@ export default function ImportarPDFTab() {
           ) : (
             <>
               <Upload className="w-10 h-10 text-blue-400 mx-auto mb-2" />
-              <p className="font-semibold text-slate-700 mb-1">Importar nota de compra (PDF)</p>
+              <p className="font-semibold text-slate-700 mb-1">Importar nota de compra (PDF ou foto)</p>
               <p className="text-sm text-slate-500 mb-4">
-                Envie o PDF da nota do fornecedor. O sistema lê os produtos, relaciona com o cadastro e dá entrada no estoque.
+                Envie o PDF da nota do fornecedor ou cole o link do documento/foto. O sistema lê os produtos, relaciona com o cadastro e dá entrada no estoque.
               </p>
               <input ref={fileRef} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden" id="pdf-compra-upload" />
               <div className="flex gap-2 justify-center flex-wrap">
@@ -342,7 +373,24 @@ export default function ImportarPDFTab() {
                   </Button>
                 )}
               </div>
-              {nomeArquivo && <p className="text-xs text-slate-400 mt-3">{nomeArquivo}</p>}
+              <div className="mt-4 max-w-xl mx-auto text-left">
+                <Label className="text-xs text-slate-600">Ou cole o link do documento (PDF ou foto/scan da nota)</Label>
+                <div className="flex gap-2 mt-1">
+                  <Input
+                    value={linkDoc}
+                    onChange={(e) => setLinkDoc(e.target.value)}
+                    placeholder="https://..."
+                    disabled={lendo}
+                  />
+                  <Button variant="outline" onClick={handleLink} disabled={lendo || !linkDoc.trim()} className="shrink-0">
+                    Ler pelo link
+                  </Button>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  O link evita o gasto de crédito do upload. A leitura do documento pela IA ainda consome créditos de integração.
+                </p>
+              </div>
+              {nomeArquivo && <p className="text-xs text-slate-400 mt-3 break-all">{nomeArquivo}</p>}
             </>
           )}
         </CardContent>

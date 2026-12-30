@@ -85,7 +85,7 @@ export default function ConfigLembreteRotina({ form, setForm }) {
           className="w-4 h-4 accent-orange-500"
         />
         <Bell className="w-4 h-4 text-orange-500" />
-        <span className="text-sm font-medium text-slate-700">Exibir lembrete e enviar notificação</span>
+        <span className="text-sm font-medium text-slate-700">Exibir lembrete no sistema</span>
       </label>
 
       {form.lembrete_ativo && (
@@ -244,7 +244,7 @@ export default function ConfigLembreteRotina({ form, setForm }) {
               className="bg-white w-32"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              O popup aparece a partir desse horário para os destinatários selecionados, e uma notificação push é enviada aos celulares com o aplicativo instalado. Se o usuário clicar em "Entendi", o lembrete volta a cada 30 minutos até que a tarefa seja marcada como concluída.
+              O popup aparece a partir desse horário, dentro do sistema, para os destinatários selecionados. Não é enviada notificação push, então não gasta créditos de integração. Se o usuário clicar em "Entendi", o lembrete volta a cada 30 minutos até que a tarefa seja marcada como concluída.
             </p>
           </div>
         </>
