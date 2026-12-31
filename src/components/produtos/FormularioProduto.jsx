@@ -290,7 +290,7 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
           </div>
           <p className="text-xs text-purple-700">
             {horaTecnica > 0
-              ? `Valor calculado: (minutos ÷ 60) × R$ ${horaTecnica.toFixed(2)} (valor de 60 minutos). Você pode digitar o valor manualmente.`
+              ? `Valor calculado: (minutos ÷ 60) × R$ ${horaTecnica.toFixed(2)} (valor de 60 minutos), arredondado para cima de 5 em 5. Você pode digitar o valor manualmente.`
               : 'Configure o valor de 60 minutos (hora técnica) em Configurações para o cálculo automático. Você pode digitar o valor manualmente.'}
           </p>
         </div>
