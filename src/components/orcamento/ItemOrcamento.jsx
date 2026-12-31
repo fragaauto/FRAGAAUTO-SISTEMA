@@ -203,7 +203,7 @@ export default function ItemOrcamento({ item, onUpdate, onRemove, readOnly = fal
           <div className="flex items-center gap-4 flex-wrap text-sm text-slate-600">
             <span><span className="text-slate-400">Qtd:</span> {item.quantidade}</span>
             {ehMO && item.tempo_horas > 0 && (
-              <span><span className="text-slate-400">Tempo:</span> {item.tempo_horas}h</span>
+              <span><span className="text-slate-400">Tempo:</span> {item.tempo_horas} min</span>
             )}
             <span><span className="text-slate-400">Unit.:</span> R$ {item.valor_unitario?.toFixed(2)}</span>
             <span className="font-semibold text-green-700">Total: R$ {item.valor_total?.toFixed(2)}</span>
@@ -212,10 +212,10 @@ export default function ItemOrcamento({ item, onUpdate, onRemove, readOnly = fal
         <div className="flex items-center gap-2 flex-wrap">
         {ehMO && (
           <div className="flex flex-col">
-            <span className="text-xs text-slate-500 mb-1">Tempo (h)</span>
+            <span className="text-xs text-slate-500 mb-1">Tempo (min)</span>
             <Input
               type="number"
-              step="0.25"
+              step="1"
               min="0"
               value={item.tempo_horas ?? ''}
               onChange={handleTempoChange}

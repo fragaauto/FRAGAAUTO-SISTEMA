@@ -422,10 +422,10 @@ export default function ChecklistItem({ item, value, onChange, onAutoSave, produ
                             <div className={`grid gap-2 ${itemEhMaoDeObra(pv, produto) ? 'grid-cols-3' : 'grid-cols-2'}`}>
                               {itemEhMaoDeObra(pv, produto) && (
                                 <div>
-                                  <Label className="text-xs text-slate-600">Tempo (h)</Label>
+                                  <Label className="text-xs text-slate-600">Tempo (min)</Label>
                                   <input
                                     type="number"
-                                    step="0.25"
+                                    step="1"
                                     min="0"
                                     value={pv.tempo_horas ?? ''}
                                     onChange={(e) => handleProdutoTempo(idx, e.target.value)}

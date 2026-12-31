@@ -7,12 +7,14 @@ export const nomePareceMaoDeObra = (nome) =>
 
 export const ehMaoDeObra = (produto) => produto?.tipo_item === TIPO_MAO_DE_OBRA;
 
+// Valor configurado para 60 minutos de mão de obra
 export const horaTecnicaDe = (config) => Number(config?.valor_hora_tecnica) || 0;
 
-export const calcularValorMaoDeObra = (tempoHoras, valorHora) => {
-  const t = Number(tempoHoras) || 0;
-  const h = Number(valorHora) || 0;
-  return Math.round(t * h * 100) / 100;
+// tempo em MINUTOS: valor = (minutos / 60) x valor de 60 minutos
+export const calcularValorMaoDeObra = (tempoMinutos, valor60Min) => {
+  const t = Number(tempoMinutos) || 0;
+  const h = Number(valor60Min) || 0;
+  return Math.round((t / 60) * h * 100) / 100;
 };
 
 // Preço unitário de um produto (considera variação, mão de obra por tempo x hora técnica e faixa de preço)

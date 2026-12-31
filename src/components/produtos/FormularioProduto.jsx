@@ -260,10 +260,10 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
           <p className="text-xs font-semibold text-purple-800">Mão de Obra</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Tempo (horas) *</Label>
+              <Label>Tempo (minutos) *</Label>
               <Input
                 type="number"
-                step="0.25"
+                step="1"
                 min="0"
                 value={formData.tempo_horas ?? ''}
                 onChange={(e) => {
@@ -271,7 +271,7 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
                   const valor = horaTecnica > 0 && tempo !== '' ? calcularValorMaoDeObra(tempo, horaTecnica) : formData.valor;
                   setFormData({ ...formData, tempo_horas: tempo, valor, valor_manual: false });
                 }}
-                placeholder="Ex: 1.5"
+                placeholder="Ex: 30"
                 className="h-12"
               />
             </div>
@@ -290,8 +290,8 @@ export default function FormularioProduto({ formData, setFormData, atualizarMode
           </div>
           <p className="text-xs text-purple-700">
             {horaTecnica > 0
-              ? `Valor calculado: tempo × hora técnica (R$ ${horaTecnica.toFixed(2)}/h). Você pode digitar o valor manualmente.`
-              : 'Configure o valor da hora técnica em Configurações para o cálculo automático. Você pode digitar o valor manualmente.'}
+              ? `Valor calculado: (minutos ÷ 60) × R$ ${horaTecnica.toFixed(2)} (valor de 60 minutos). Você pode digitar o valor manualmente.`
+              : 'Configure o valor de 60 minutos (hora técnica) em Configurações para o cálculo automático. Você pode digitar o valor manualmente.'}
           </p>
         </div>
       ) : (

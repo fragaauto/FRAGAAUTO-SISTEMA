@@ -44,7 +44,7 @@
     },
     "tempo_horas": {
       "type": "number",
-      "description": "Tempo da m\u00e3o de obra em horas (itens do tipo mao_de_obra). Valor = tempo_horas x valor_hora_tecnica configurado."
+      "description": "Tempo da m\u00e3o de obra em MINUTOS (itens do tipo mao_de_obra). Valor = (tempo_horas / 60) x valor_hora_tecnica configurado (valor de 60 minutos)."
     },
     "valor_manual": {
       "type": "boolean",

@@ -28,7 +28,7 @@ export default function SugestaoMaoDeObraBalao({ sugestao, onConfirm, onClose })
               <p className="text-sm font-semibold break-words leading-tight">{labor?.nome}</p>
               <p className="text-[11px] opacity-90 mt-0.5">
                 Mão de obra de {pecaNome}
-                {tempo > 0 ? ` • ${tempo}h` : ''}
+                {tempo > 0 ? ` • ${tempo} min` : ''}
                 {` • R$ ${(valor || 0).toFixed(2)}`}
               </p>
             </div>

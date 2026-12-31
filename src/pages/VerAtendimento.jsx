@@ -1189,10 +1189,10 @@ export default function VerAtendimento() {
                             <div className={`grid gap-3 mb-3 ${itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) ? 'grid-cols-3' : 'grid-cols-2'}`}>
                               {itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) && (
                                 <div>
-                                  <Label className="text-xs">Tempo (h)</Label>
+                                  <Label className="text-xs">Tempo (min)</Label>
                                   <Input
                                     type="number"
-                                    step="0.25"
+                                    step="1"
                                     min="0"
                                     value={item.tempo_horas ?? ''}
                                     onChange={(e) => atualizarItemQueixaEdit(idx, 'tempo_horas', e.target.value)}

@@ -295,8 +295,8 @@ export default function AdicionarItemOrcamento({ atendimento, produtos, user, on
                   <div className={`grid gap-2 ${itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) ? 'grid-cols-3' : 'grid-cols-2'}`}>
                     {itemEhMaoDeObra(item, produtos.find(p => p.id === item.produto_id)) && (
                       <div>
-                        <Label className="text-xs">Tempo (h)</Label>
-                        <Input type="number" step="0.25" min="0" value={item.tempo_horas ?? ''}
+                        <Label className="text-xs">Tempo (min)</Label>
+                        <Input type="number" step="1" min="0" value={item.tempo_horas ?? ''}
                           onChange={e => atualizarItem(idx, 'tempo_horas', e.target.value)}
                           className="h-8 text-sm" />
                       </div>

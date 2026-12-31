@@ -22,7 +22,7 @@ export default function SugestaoMaoDeObraDialog({ sugestao, onConfirm, onClose }
             Deseja incluir agora?
           </p>
           <div className="flex gap-4 text-sm">
-            {tempo > 0 && <span>Tempo: <strong>{tempo}h</strong></span>}
+            {tempo > 0 && <span>Tempo: <strong>{tempo} min</strong></span>}
             <span>Valor: <strong className="text-green-700">R$ {(valor || 0).toFixed(2)}</strong></span>
           </div>
         </div>

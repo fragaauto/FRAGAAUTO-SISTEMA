@@ -34,12 +34,12 @@ export default function TabFinanceiro({ formData, onChange, onSave, isSaving }) 
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Wrench className="w-5 h-5 text-purple-500" />
-            Valor da Hora Técnica
+            Valor da Hora Técnica (60 minutos)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-sm text-slate-500">
-            Valor usado para calcular a mão de obra: tempo (horas) × valor da hora técnica.
+            Valor de 60 minutos de mão de obra. O cálculo usa o tempo em minutos: (minutos ÷ 60) × este valor.
           </p>
           <div className="flex items-center gap-2 max-w-xs">
             <span className="text-slate-500 text-sm">R$</span>
@@ -51,7 +51,7 @@ export default function TabFinanceiro({ formData, onChange, onSave, isSaving }) 
               onChange={e => onChange('valor_hora_tecnica', parseFloat(e.target.value) || 0)}
               placeholder="0.00"
             />
-            <span className="text-slate-500 text-sm whitespace-nowrap">/ hora</span>
+            <span className="text-slate-500 text-sm whitespace-nowrap">/ 60 min</span>
           </div>
         </CardContent>
       </Card>
